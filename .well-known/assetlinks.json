@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.christian22sponton_lgtm.twa",
+    "sha256_cert_fingerprints": ["43:30:90:E5:96:A3:2E:96:D0:45:F0:09:4B:4D:FC:85:7B:4D:E0:B1:8B:F8:ED:4C:17:DF:6D:64:3E:1B:26:75"]
+  }
+}]
