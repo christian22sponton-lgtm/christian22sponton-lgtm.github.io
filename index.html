@@ -309,8 +309,8 @@
           <button type="button" data-action="go-tab" data-tab="horarios" class="mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
             <i data-lucide="calendar-days" class="w-5 h-5"></i><span>Horarios</span>
           </button>
-          <button type="button" data-action="go-tab" data-tab="galeria" class="mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
-            <i data-lucide="images" class="w-5 h-5"></i><span>Galería</span>
+          <button type="button" data-action="go-tab" data-tab="archivos" class="mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
+            <i data-lucide="folder-open" class="w-5 h-5"></i><span>Archivos</span>
           </button>
           <button type="button" data-action="open-more-sheet" class="mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
             <i data-lucide="grid-2x2" class="w-5 h-5"></i><span>Más</span>
@@ -362,23 +362,18 @@
       ];
 
       const NAV_ITEMS = [
-        { id: 'examenes', label: 'Práctica', icon: 'graduation-cap' },
-        { id: 'cuenta', label: 'ERAs y finales', icon: 'hourglass' },
         { id: 'inicio', label: 'Inicio', icon: 'home', subtitle: 'Resumen académico de hoy' },
+        { id: 'examenes', label: 'Práctica', icon: 'graduation-cap', subtitle: 'Casos, simulacros, errores, láminas y repaso' },
+        { id: 'cuenta', label: 'ERAs y finales', icon: 'hourglass', subtitle: 'Fechas, semáforo y asistencia por materia' },
         { id: 'calendario', label: 'Calendario', icon: 'calendar', subtitle: 'Fechas e importación editable desde PDF' },
         { id: 'horarios', label: 'Horarios', icon: 'calendar-days', subtitle: 'Clases de hoy y grilla semanal' },
-        { id: 'plan', label: 'Plan', icon: 'calendar-check-2', subtitle: 'Generador automático de plan de estudio' },
-        { id: 'recordatorios', label: 'Alertas', icon: 'bell-ring', subtitle: 'Recordatorios y tonos de notificación' },
+        { id: 'plan', label: 'Plan y Temas', icon: 'calendar-check-2', subtitle: 'Plan de estudio y temas más preguntados por PDF' },
+        { id: 'recordatorios', label: 'Alertas', icon: 'bell-ring', subtitle: 'Recordatorios y notificaciones' },
         { id: 'tareas', label: 'Tareas', icon: 'check-square', subtitle: 'To-Do List diaria y semanal' },
         { id: 'enfoque', label: 'Enfoque', icon: 'timer', subtitle: 'Temporizador Pomodoro y tiempos' },
-        { id: 'repaso', label: 'Repaso', icon: 'layers', subtitle: 'Flashcards e IA desde PDF' },
-        { id: 'temas', label: 'Temas', icon: 'bar-chart-3', subtitle: 'Temas más preguntados por profesor' },
         { id: 'notas', label: 'Notas', icon: 'notebook-pen', subtitle: 'Apuntes rápidos por materia' },
-        { id: 'galeria', label: 'Galería', icon: 'images', subtitle: 'Fotos del pizarrón y apuntes por carpeta' },
-        { id: 'archivos', label: 'Archivos', icon: 'folder-open', subtitle: 'Gestor de PDFs por materia' },
-        { id: 'portal', label: 'Portal', icon: 'external-link', subtitle: 'SIGEDU, Aula Virtual y Gemini' },
-        { id: 'ia', label: 'IA PDF', icon: 'sparkles', subtitle: 'Asistente IA con lectura de PDFs' },
-        { id: 'ajustes', label: 'Ajustes', icon: 'settings', subtitle: 'Tema oscuro, IA (ChatGPT/Gemini) y PDFs' }
+        { id: 'archivos', label: 'Archivos', icon: 'folder-open', subtitle: 'PDFs, enlaces de Drive y Galería de fotos' },
+        { id: 'ajustes', label: 'Ajustes', icon: 'settings', subtitle: 'Portal, copia de seguridad, notificaciones e IA' }
       ];
 
       // ---- Utilidades de fecha SIN desfase de zona horaria ----
@@ -497,7 +492,7 @@
             Entrega: 'digital',
             Clase: 'clasico'
           },
-          bottomNavTabs: ['inicio', 'calendario', 'horarios', 'galeria'],
+          bottomNavTabs: ['inicio', 'calendario', 'horarios', 'archivos'],
           planConfig: {
             startDate: isoDayOffset(0),
             endDate: isoDayOffset(10),
@@ -570,10 +565,14 @@
         const rest = JSON.stringify({ ...state, subjects: [], pomo: null });
         state.subjects = (state.subjects || []).filter(x => !['pediat','anat','histo'].includes(x.id) || rest.includes('"' + x.id + '"'));
         if (!Array.isArray(state.bottomNavTabs) || !state.bottomNavTabs.length) {
-          state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'galeria'];
+          state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'archivos'];
         }
-        state.bottomNavTabs = state.bottomNavTabs.filter(id => NAV_ITEMS.some(n => n.id === id)).slice(0, 4);
-        if (!state.bottomNavTabs.length) state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'galeria'];
+        const tabMap = { repaso: 'examenes', galeria: 'archivos', portal: 'ajustes', temas: 'plan' };
+        if (tabMap[state.activeTab]) state.activeTab = tabMap[state.activeTab];
+        if (!NAV_ITEMS.some(n => n.id === state.activeTab)) state.activeTab = 'inicio';
+        state.bottomNavTabs = [...new Set(state.bottomNavTabs.map(id => tabMap[id] || id).filter(id => NAV_ITEMS.some(n => n.id === id)))].slice(0, 4);
+        if (!state.bottomNavTabs.length) state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'archivos'];
+        if (!state.attendance || typeof state.attendance !== 'object') state.attendance = {};
         if (!state._cleanedDefaultFolders) {
           state._cleanedDefaultFolders = true;
           const legacyG = ['gf_pediat', 'gf_cirug'];
@@ -1052,7 +1051,7 @@ ${snippet}`
 
         const pinnedIds = (Array.isArray(state.bottomNavTabs) && state.bottomNavTabs.length)
           ? state.bottomNavTabs.filter(id => NAV_ITEMS.some(n => n.id === id)).slice(0, 4)
-          : ['inicio', 'calendario', 'horarios', 'galeria'];
+          : ['inicio', 'calendario', 'horarios', 'archivos'];
         const bNav = document.getElementById('bottom-nav');
         if (bNav) {
           const pinnedItems = pinnedIds.map(id => NAV_ITEMS.find(n => n.id === id)).filter(Boolean);
@@ -1076,6 +1075,14 @@ ${snippet}`
         const row = 'flex items-center gap-3 py-2 text-sm';
         const colors = ['#2563eb', '#7c3aed', '#0d9488', '#db2777', '#d97706', '#4f46e5'];
         return `
+          ${('Notification' in window && Notification.permission === 'default') ? `
+          <div class="bg-[#0061f0]/10 border border-[#0061f0]/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-[#1A1F36]">Activá las notificaciones</p>
+              <p class="text-[11px] text-[#5A6275]">Para avisarte de tus clases, alertas y fechas de ERAs.</p>
+            </div>
+            <button type="button" id="x-notif" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">Activar</button>
+          </div>` : ''}
           <div class="hero rounded-3xl p-5 text-white flex items-center gap-4">
             <p class="text-6xl font-extrabold leading-none">${now.getDate()}</p>
             <div><p class="text-lg font-bold">${DAYS_FULL[now.getDay()]} de ${MONTHS_ES[now.getMonth()]}</p>
@@ -1094,9 +1101,14 @@ ${snippet}`
 
       function renderExtras() {
         const b = 'w-full rounded-xl border border-[#E2E8F0] py-3 text-sm font-semibold';
+        const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+        const permLabel = perm === 'granted' ? 'Notificaciones: activadas ✓' : perm === 'denied' ? 'Notificaciones: bloqueadas en el navegador' : perm === 'unsupported' ? 'Notificaciones: no soportadas aquí' : 'Activar notificaciones';
         return `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-2 mb-3">
           <button type="button" id="x-sync" class="${b}">☁ Sincronizar equipos${user ? ' (conectada)' : ''}</button>
-          <button type="button" id="x-notif" class="${b}">Activar notificaciones</button>
+          <div class="flex gap-2">
+            <button type="button" id="x-notif" class="flex-1 rounded-xl border ${perm === 'granted' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#E2E8F0]'} py-3 text-sm font-semibold">${permLabel}</button>
+            ${perm === 'granted' ? `<button type="button" id="x-notif-test" class="px-4 rounded-xl btn-primary text-xs font-bold shrink-0">Probar</button>` : ''}
+          </div>
           <button type="button" id="x-ics" class="${b}">Pasar fechas al calendario del celular</button>
           <div class="grid grid-cols-4 gap-2">${[['azul','Azul','#0061f0'],['violeta','Violeta','#7c3aed'],['agua','Verde agua','#0f8f86'],['pastel','Azul pastel','#5a86c5']].map(([id, n, c]) => `<button type="button" data-tema="${id}" aria-pressed="${(state.tema || 'azul') === id}" style="background:${c}" class="rounded-xl py-3 text-[11px] font-bold text-white">${(state.tema || 'azul') === id ? '✓ ' : ''}${n}</button>`).join('')}</div>
           <button type="button" id="x-sound" class="${b}">Sonidos: ${state.soundMuted ? 'apagados' : 'encendidos'}</button></div>`;
@@ -1114,19 +1126,40 @@ ${snippet}`
       }
 
       async function notify(title, body) {
-        if (!('Notification' in window) || Notification.permission !== 'granted') return;
-        const reg = await navigator.serviceWorker.ready;
-        reg.showNotification(title, { body, icon: 'icono-192.png', vibrate: [200, 100, 200], tag: title + body });
+        if (!('Notification' in window) || Notification.permission !== 'granted') {
+          showToast(`${title}${body ? ' — ' + body : ''}`);
+          return false;
+        }
+        const opts = { body: body || '', icon: 'icono-192.png', vibrate: [200, 100, 200], tag: title + (body || '') };
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            const reg = await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise((_, rej) => setTimeout(() => rej(new Error('sw-timeout')), 1500))
+            ]);
+            await reg.showNotification(title, opts);
+            return true;
+          }
+        } catch (_) {}
+        try {
+          new Notification(title, opts);
+          return true;
+        } catch (_) {
+          showToast(`${title}${body ? ' — ' + body : ''}`);
+          return false;
+        }
       }
 
       function checkAlerts() {
         const now = new Date(), today = isoDayOffset(0);
         const due = (date, time, before) => { const d = parseLocalIso(date); const [h, m] = String(time || '09:00').split(':'); d.setHours(+h, +m, 0, 0); const diff = d - now - before * 60000; return diff <= 0 && diff > -10 * 60000; };
         const once = (key, title, body) => { if (localStorage.getItem('aviso_' + key)) return; localStorage.setItem('aviso_' + key, '1'); notify(title, body); };
-        [...state.reminders, ...state.calendarEvents].forEach(e => { if (e.date && due(e.date, e.time, 0)) once(e.date + e.time + e.title, e.title, 'Hoy ' + (e.time || '')); });
+        [...state.reminders, ...state.calendarEvents].forEach(e => { if (e.date && due(e.date, e.time, 0)) once(e.date + (e.time || '') + e.title, e.title, 'Hoy ' + (e.time || '')); });
         state.slots.forEach(sl => { const sub = getSub(sl.subjectId); if (dayOk(sl) && sl.weekday === now.getDay() && sub.alarmMin && due(today, sl.start, sub.alarmMin)) once(today + sl.id, sub.name, 'Clase a las ' + sl.start); });
       }
       setInterval(checkAlerts, 30000);
+      setTimeout(checkAlerts, 2500);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkAlerts(); });
 
       function exportIcs() {
         const list = [...state.calendarEvents, ...state.reminders].filter(e => e.date);
@@ -1149,7 +1182,17 @@ ${snippet}`
         else if (b.id === 'x-sound') { state.soundMuted = !state.soundMuted; saveState(); render(); }
         else if (b.id === 'x-notif') {
           if (!('Notification' in window)) return showToast('Este equipo no permite notificaciones web');
-          Notification.requestPermission().then(r => r === 'granted' ? notify('Estudio+', 'Notificaciones activadas') : showToast('Permiso no concedido'));
+          if (Notification.permission === 'granted') { notify('Estudio+', 'Las notificaciones ya están activadas'); return; }
+          if (Notification.permission === 'denied') return showToast('Bloqueadas: habilitalas en los permisos del navegador');
+          Notification.requestPermission().then(r => {
+            render();
+            if (r === 'granted') { notify('Estudio+', 'Notificaciones activadas correctamente'); showToast('Notificaciones activadas'); }
+            else showToast('Permiso no concedido');
+          });
+        }
+        else if (b.id === 'x-notif-test') {
+          notify('Estudio+ · Prueba', 'Las notificaciones están funcionando bien');
+          showToast('Notificación de prueba enviada');
         }
       });
       document.addEventListener('change', e => {
@@ -1171,10 +1214,28 @@ ${snippet}`
         return [...map];
       }
 
+      function renderDailyReviewSummary() {
+        const today = isoDayOffset(0);
+        const dueCards = (state.flashcards || []).filter(c => !c.next || c.next <= today).length;
+        const failedQs = (state.quizBank || []).filter(q => q.wrong > 0).length;
+        if (!dueCards && !failedQs) return '';
+        return `<div class="bg-[#0061f0]/10 border border-[#0061f0]/25 rounded-2xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-[#1A1F36]">Repaso diario: <strong>${dueCards}</strong> tarjeta(s) pendientes · <strong>${failedQs}</strong> pregunta(s) falladas</p>
+          ${failedQs ? `<button type="button" data-ex="view" data-v="errores" class="px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] text-[11px] font-bold text-[#0061f0]">Ir a errores</button>` : ''}
+        </div>`;
+      }
+
       function renderExamenes() {
-        const tabs = [['casos', 'Casos clínicos'], ['simulacro', 'Simulacros'], ['errores', 'Errores'], ['laminas', 'Láminas']];
-        const views = { casos: exCases, simulacro: () => exQuiz(false), errores: () => exQuiz(true), laminas: exPlates };
-        return `<div class="space-y-3"><div class="grid grid-cols-2 gap-2">${tabs.map(([id, n]) => exBtn('view', n, `data-v="${id}"`, exView === id)).join('')}</div>
+        const tabs = [['casos', 'Casos'], ['simulacro', 'Simulacros'], ['errores', 'Errores'], ['laminas', 'Láminas'], ['repaso', 'Repaso']];
+        const views = {
+          casos: exCases,
+          simulacro: () => exQuiz(false),
+          errores: () => exQuiz(true),
+          laminas: exPlates,
+          repaso: () => renderDailyReviewSummary() + renderSpaced() + renderRepaso()
+        };
+        if (!views[exView]) exView = 'casos';
+        return `<div class="space-y-3"><div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${tabs.map(([id, n]) => exBtn('view', n, `data-v="${id}"`, exView === id)).join('')}</div>
           ${views[exView]()}
           </div>`;
       }
@@ -1271,7 +1332,7 @@ ${snippet}`
 
       function exPlates() {
         const list = state.plates || {}, img = mediaImages.find(m => m.id === plateId);
-        if (!img) return `<div class="${exBox}"><p class="text-xs">${mediaImages.length ? 'Elegí una lámina de tu Galería.' : 'Primero subí una imagen en la pestaña Galería.'}</p><div class="grid grid-cols-3 gap-2">${mediaImages.map(m => `<img src="${m.dataUrl}" data-ex="plate" data-id="${m.id}" alt="Lámina" class="rounded-xl h-24 w-full object-cover cursor-pointer">`).join('')}</div></div>`;
+        if (!img) return `<div class="${exBox}"><p class="text-xs">${mediaImages.length ? 'Elegí una lámina de tu Galería.' : 'Primero subí una imagen en Archivos → Galería.'}</p><div class="grid grid-cols-3 gap-2">${mediaImages.map(m => `<img src="${m.dataUrl}" data-ex="plate" data-id="${m.id}" alt="Lámina" class="rounded-xl h-24 w-full object-cover cursor-pointer">`).join('')}</div></div>`;
         return `<div class="${exBox}"><div class="flex flex-wrap gap-2">${exBtn('mode', 'Tapar nombres', 'data-m="1"', plateEdit)}${exBtn('mode', 'Estudiar', 'data-m=""', !plateEdit)}${plateEdit ? exBtn('size', 'Tamaño: ' + (plateSize < 14 ? 'chico' : plateSize > 14 ? 'grande' : 'medio')) : exBtn('hide', 'Tapar todo')}${exBtn('plate', 'Otra lámina', 'data-id=""')}</div>
           <p class="text-[11px]">${plateEdit ? 'Tocá sobre cada nombre para taparlo. Tocá un parche para borrarlo.' : 'Pensá la respuesta y tocá el parche para verla.'}</p>
           <div style="position:relative"><img src="${img.dataUrl}" data-ex="add-patch" alt="Lámina" style="width:100%;display:block">${(list[img.id] || []).map((p, i) => `<button type="button" data-ex="patch" data-i="${i}" aria-label="Parche ${i + 1}" style="position:absolute;left:${p.x}%;top:${p.y}%;width:${p.w}%;aspect-ratio:3/1;transform:translate(-50%,-50%);border-radius:6px;border:2px solid var(--acc);background:${!plateEdit && shown.has(i) ? 'transparent' : 'var(--acc)'};color:#fff;font-size:10px">${!plateEdit && shown.has(i) ? '' : i + 1}</button>`).join('')}</div></div>`;
@@ -1411,7 +1472,23 @@ ${snippet}`
       function examsBySubject() {
         const list = state.calendarEvents.filter(e => e.source === 'c39').sort((a, b) => a.date.localeCompare(b.date));
         if (!list.length) return '<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 text-xs">Primero cargá tu cursada en Horarios.</div>';
-        return state.subjects.filter(sub => list.some(e => e.subjectId === sub.id)).map(sub => `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4"><h3 class="text-sm font-bold">${esc(sub.name)}</h3>${list.filter(e => e.subjectId === sub.id).map(e => `<p class="flex justify-between gap-3 text-xs py-1"><span>${esc(e.title.replace(sub.name + ': ', ''))}</span><b class="shrink-0">${e.date.split('-').reverse().join('/')}</b></p>`).join('')}</div>`).join('');
+        return state.subjects.filter(sub => list.some(e => e.subjectId === sub.id)).map(sub => {
+          const att = (state.attendance && state.attendance[sub.id]) || { p: 0, a: 0 };
+          const tot = (att.p || 0) + (att.a || 0);
+          const pct = tot ? Math.round(((att.p || 0) / tot) * 100) : null;
+          return `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold">${esc(sub.name)}</h3>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full bg-[#F4F6F9] border border-[#E2E8F0] font-semibold ${pct !== null && pct < 75 ? 'text-rose-600' : 'text-[#5A6275]'}">Asist: ${att.p || 0}P/${att.a || 0}A${pct !== null ? ` (${pct}%)` : ''}</span>
+                <button type="button" data-action="att-add" data-sub="${sub.id}" data-k="p" class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">+P</button>
+                <button type="button" data-action="att-add" data-sub="${sub.id}" data-k="a" class="px-2 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold">+A</button>
+                ${tot ? `<button type="button" data-action="att-reset" data-sub="${sub.id}" class="px-1.5 py-0.5 rounded-lg text-[#5A6275]" title="Reiniciar asistencia">↺</button>` : ''}
+              </div>
+            </div>
+            <div>${list.filter(e => e.subjectId === sub.id).map(e => `<p class="flex justify-between gap-3 text-xs py-1"><span>${esc(e.title.replace(sub.name + ': ', ''))}</span><b class="shrink-0">${e.date.split('-').reverse().join('/')}</b></p>`).join('')}</div>
+          </div>`;
+        }).join('');
       }
       document.addEventListener('click', e => { const b = e.target.closest('[data-exams]'); if (b) { bySubject = b.dataset.exams === 'materia'; render(); } });
 
@@ -1982,6 +2059,7 @@ ${snippet}`
                     <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#0061f0]"></i> PDF / Word
                     <input id="plan-doc-input" type="file" accept=".pdf,.doc,.docx,.word" class="hidden" />
                   </label>
+                  <button type="button" data-action="import-topics-to-plan" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">Importar de Temas</button>
                   <button type="button" data-action="open-topic-modal" class="px-3 py-1.5 rounded-xl bg-[#0061f0]/10 text-[#0061f0] text-xs font-bold">+ Tema</button>
                   ${state.planTopics.length ? `<button type="button" data-action="clear-plan-topics" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold" title="Vaciar temas"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
                 </div>
@@ -2777,9 +2855,14 @@ ${context}`
             <div class="bg-white rounded-2xl border border-[#E2E8F0] p-3.5 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-bold text-[#1A1F36]">Progreso de repaso: ${reviewedPct}%</span>
-                <button type="button" data-action="all-topics-to-todo" class="px-3 py-1.5 rounded-xl btn-primary text-[11px] font-bold flex items-center gap-1.5">
-                  <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> Enviar pendientes a To-Do
-                </button>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-action="all-topics-to-plan-and-generate" class="px-3 py-1.5 rounded-xl btn-primary text-[11px] font-bold flex items-center gap-1.5">
+                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Enviar al Plan y generar
+                  </button>
+                  <button type="button" data-action="all-topics-to-todo" class="px-3 py-1.5 rounded-xl bg-[#F4F6F9] border border-[#E2E8F0] text-[#1A1F36] text-[11px] font-bold flex items-center gap-1.5">
+                    <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> A To-Do
+                  </button>
+                </div>
               </div>
               <div class="h-2 w-full rounded-full bg-[#F4F6F9] overflow-hidden">
                 <div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${reviewedPct}%;"></div>
@@ -3116,37 +3199,6 @@ ${context}`
         `;
       }
 
-      // ================= ASISTENTE IA (CHATGPT O GEMINI) =================
-      function renderIA() {
-        const provider = getAiProviderInfo();
-        return `
-          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div class="min-w-0">
-              <p class="text-sm font-bold">Asistente IA (${provider.label} + PDF)</p>
-              <p class="text-xs text-[#5A6275] truncate">${state.activePdfName ? `PDF activo: ${esc(state.activePdfName)}` : (provider.hasKey ? `API Key de ${provider.label} lista` : `Configurá tu API Key de ${provider.label} en Ajustes`)}</p>
-            </div>
-            <label class="btn-primary text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
-              <i data-lucide="paperclip" class="w-4 h-4"></i> Adjuntar PDF
-              <input id="ia-pdf-input" type="file" accept=".pdf" class="hidden" />
-            </label>
-          </div>
-          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-3 min-h-[240px] max-h-[400px] overflow-y-auto">
-            ${state.chatMessages.map(m => `
-              <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
-                <div class="max-w-[88%] rounded-2xl p-3 text-xs leading-relaxed break-words ${m.role === 'user' ? 'bg-[#0061f0] text-white' : 'bg-[#F4F6F9] text-[#1A1F36] border border-[#E2E8F0]'}">
-                  <p class="whitespace-pre-line">${esc(m.text)}</p>
-                  ${m.role !== 'user' ? `<div class="flex flex-wrap gap-3 mt-2 pt-2 border-t border-[#E2E8F0]"><button type="button" data-action="msg-to-note" data-id="${m.id}" class="text-[11px] font-semibold text-[#0061f0]">Guardar en Notas</button><button type="button" data-action="msg-to-card" data-id="${m.id}" class="text-[11px] font-semibold text-[#0061f0]">Crear Flashcard</button></div>` : ''}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-          <form id="ia-form" class="flex gap-2">
-            <input name="q" required placeholder="Preguntá sobre tu PDF o materia..." class="flex-1 min-w-0 rounded-xl bg-white border border-[#E2E8F0] px-3.5 py-2.5 text-xs" />
-            <button type="submit" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-bold shrink-0">Enviar</button>
-          </form>
-        `;
-      }
-
       // ================= AJUSTES (MODO OSCURO + CHATGPT/GEMINI + SOLO PDF) =================
       function renderAjustes() {
         const provider = getAiProviderInfo();
@@ -3183,7 +3235,7 @@ ${context}`
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 class="text-sm font-bold">Motor de IA para generar contenido</h3>
-                  <p class="text-[11px] text-[#5A6275] mt-0.5">Se usa en Asistente PDF, flashcards de Repaso y Organizador de Temas.</p>
+                  <p class="text-[11px] text-[#5A6275] mt-0.5">Se usa en Práctica (casos y simulacros), flashcards de Repaso y Plan y Temas.</p>
                 </div>
                 <span class="self-start sm:self-center px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-bold text-[#0061f0]">Activo: ${provider.fullLabel}</span>
               </div>
@@ -3238,19 +3290,34 @@ ${context}`
               </form>
             </div>
             <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-3">
-              <h3 class="text-sm font-bold">Almacenamiento local y PDFs</h3>
-              <p class="text-[11px] text-[#5A6275]">Imágenes y PDFs pesados se guardan en <strong>IndexedDB</strong>; ajustes y datos livianos en <code>localStorage</code>.</p>
+              <h3 class="text-sm font-bold">Copia de seguridad y almacenamiento</h3>
+              <p class="text-[11px] text-[#5A6275]">Descargá una copia en <strong>.json</strong> para proteger tus datos ante borrados accidentales.</p>
               <div class="flex flex-wrap gap-2">
-                <label class="btn-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"><i data-lucide="file-up" class="w-4 h-4"></i> PDF al Calendario<input id="settings-pdf-input" type="file" accept=".pdf" class="hidden" /></label>
+                <button type="button" data-action="export-backup" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i> Descargar copia</button>
+                <label class="px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i> Restaurar copia<input id="import-backup-input" type="file" accept="application/json,.json" class="hidden" /></label>
+                <label class="px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="file-up" class="w-4 h-4"></i> PDF al Calendario<input id="settings-pdf-input" type="file" accept=".pdf" class="hidden" /></label>
                 <button type="button" data-action="export-pdf-print" class="px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] text-xs font-semibold flex items-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i> Imprimir PDF</button>
               </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-3 sm:col-span-2">
+              ${renderPortal()}
             </div>
           </div>
         `;
       }
 
       // ================= RENDER CENTRAL =================
-      let activePdfTextCache = '';
+      let planTab = 'plan';
+      let filesView = 'archivos';
+      function renderPlanAndTemas() {
+        const tabs = `<div class="grid grid-cols-2 gap-2 mb-3"><button type="button" data-plan-tab="plan" class="rounded-xl py-2.5 text-xs font-bold ${planTab === 'plan' ? 'btn-primary' : 'bg-white border border-[#E2E8F0] text-[#1A1F36]'}">Plan de estudio</button><button type="button" data-plan-tab="temas" class="rounded-xl py-2.5 text-xs font-bold ${planTab === 'temas' ? 'btn-primary' : 'bg-white border border-[#E2E8F0] text-[#1A1F36]'}">Temas (PDF)</button></div>`;
+        return tabs + (planTab === 'temas' ? renderTemas() : renderPlan());
+      }
+      function renderArchivosYGaleria() {
+        const tabs = `<div class="grid grid-cols-2 gap-2 mb-3"><button type="button" data-files-view="archivos" class="rounded-xl py-2.5 text-xs font-bold ${filesView === 'archivos' ? 'btn-primary' : 'bg-white border border-[#E2E8F0] text-[#1A1F36]'}">PDFs y Drive</button><button type="button" data-files-view="galeria" class="rounded-xl py-2.5 text-xs font-bold ${filesView === 'galeria' ? 'btn-primary' : 'bg-white border border-[#E2E8F0] text-[#1A1F36]'}">Galería de fotos</button></div>`;
+        return tabs + (filesView === 'galeria' ? renderGaleria() : renderArchivos());
+      }
 
       function render() {
         // Fotos y PDF cuya carpeta ya no existe: se muestran en "Recuperados"
@@ -3265,17 +3332,12 @@ ${context}`
         else if (state.activeTab === 'cuenta') c.innerHTML = `<div class="space-y-3"><div class="grid grid-cols-2 gap-2">${[['fecha', 'Por fecha'], ['materia', 'Por materia']].map(([id, n]) => `<button type="button" data-exams="${id}" class="rounded-xl py-2 text-xs font-bold ${bySubject === (id === 'materia') ? 'btn-primary' : 'border border-[#E2E8F0]'}">${n}</button>`).join('')}</div>${bySubject ? examsBySubject() : exCountdown()}</div>`;
         else if (state.activeTab === 'calendario') c.innerHTML = '<button type="button" id="x-cal" class="btn-primary w-full rounded-xl py-3 text-sm font-bold mb-3">Cargar calendario Barceló 2027</button>' + renderCalendario();
         else if (state.activeTab === 'horarios') c.innerHTML = schedExtras() + renderHorarios();
-        else if (state.activeTab === 'plan') c.innerHTML = renderPlan();
+        else if (state.activeTab === 'plan') c.innerHTML = renderPlanAndTemas();
         else if (state.activeTab === 'recordatorios') c.innerHTML = renderRecordatorios();
         else if (state.activeTab === 'tareas') c.innerHTML = renderTareas();
         else if (state.activeTab === 'enfoque') c.innerHTML = renderEnfoque();
-        else if (state.activeTab === 'repaso') c.innerHTML = renderSpaced() + renderRepaso();
-        else if (state.activeTab === 'temas') c.innerHTML = renderTemas();
         else if (state.activeTab === 'notas') c.innerHTML = renderNotas();
-        else if (state.activeTab === 'galeria') c.innerHTML = renderGaleria();
-        else if (state.activeTab === 'archivos') c.innerHTML = renderArchivos();
-        else if (state.activeTab === 'portal') c.innerHTML = renderPortal();
-        else if (state.activeTab === 'ia') c.innerHTML = renderIA();
+        else if (state.activeTab === 'archivos') c.innerHTML = renderArchivosYGaleria();
         else if (state.activeTab === 'ajustes') c.innerHTML = renderExtras() + renderAjustes();
 
         bindDynamicListeners();
@@ -3388,34 +3450,21 @@ ${context}`
           showToast('PDF(s) guardado(s) en IndexedDB');
         });
 
-        // Asistente IA
-        bind('ia-pdf-input', 'change', async e => {
+        // Restaurar copia de seguridad (.json)
+        bind('import-backup-input', 'change', async e => {
           const f = e.target.files[0]; if (!f) return;
-          showToast('Leyendo PDF...');
           try {
-            activePdfTextCache = (await extractTextFromPdfFile(f)).slice(0, 8000);
-            state.activePdfName = f.name;
-            state.chatMessages.push({ id: 'm_' + Date.now(), role: 'assistant', text: `PDF "${f.name}" cargado. Ya podés hacer preguntas sobre su contenido.`, contextKey: f.name });
-            saveState(); render();
-          } catch (err) { showToast(err.message); }
-        });
-        bind('ia-form', 'submit', async e => {
-          e.preventDefault();
-          const q = String(new FormData(e.target).get('q') || '').trim();
-          if (!q) return;
-          const ctx = state.activePdfName || 'General';
-          state.chatMessages.push({ id: 'u_' + Date.now(), role: 'user', text: q, contextKey: ctx });
-          saveState(); render();
-          try {
-            const reply = await callAI([
-              { role: 'system', content: activePdfTextCache ? `Sos tutor académico de la Fundación Barceló. Respondé estrictamente usando este documento:\n\n${activePdfTextCache}` : 'Sos tutor académico de la Fundación Barceló.' },
-              { role: 'user', content: q }
-            ]);
-            state.chatMessages.push({ id: 'a_' + Date.now(), role: 'assistant', text: reply, contextKey: ctx });
+            const parsed = JSON.parse(await f.text());
+            if (!parsed || typeof parsed !== 'object') throw new Error('Archivo inválido');
+            Object.assign(state, parsed);
+            cleanExamples();
+            saveState();
+            render();
+            showToast('Copia de seguridad restaurada');
           } catch (err) {
-            state.chatMessages.push({ id: 'a_' + Date.now(), role: 'assistant', text: err.message, contextKey: ctx });
+            showToast('No se pudo restaurar la copia: ' + (err.message || 'formato inválido'));
           }
-          saveState(); render();
+          e.target.value = '';
         });
 
         // Ajustes
@@ -3448,7 +3497,7 @@ ${context}`
       function closeModal() { document.getElementById('modal-root').classList.add('hidden'); }
 
       function openMoreSheet() {
-        const pinnedIds = (Array.isArray(state.bottomNavTabs) && state.bottomNavTabs.length) ? state.bottomNavTabs : ['inicio', 'calendario', 'horarios', 'galeria'];
+        const pinnedIds = (Array.isArray(state.bottomNavTabs) && state.bottomNavTabs.length) ? state.bottomNavTabs : ['inicio', 'calendario', 'horarios', 'archivos'];
         const extra = NAV_ITEMS.filter(n => !pinnedIds.includes(n.id));
         openModal(`
           <div class="flex items-center justify-between mb-3"><h3 class="text-base font-bold">Más secciones</h3><button type="button" data-action="close-modal" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button></div>
@@ -3572,7 +3621,16 @@ ${context}`
         if (!el) return;
         const a = el.dataset.action;
 
-        if (a === 'go-tab') { state.activeTab = el.dataset.tab; closeModal(); saveState(); render(); }
+        if (a === 'go-tab') {
+          const t = el.dataset.tab;
+          if (t === 'repaso') { state.activeTab = 'examenes'; exView = 'repaso'; }
+          else if (t === 'galeria') { state.activeTab = 'archivos'; filesView = 'galeria'; }
+          else if (t === 'portal') { state.activeTab = 'ajustes'; }
+          else if (t === 'temas') { state.activeTab = 'plan'; planTab = 'temas'; }
+          else if (t === 'ia') { state.activeTab = 'examenes'; }
+          else { state.activeTab = t; }
+          closeModal(); saveState(); render();
+        }
         else if (a === 'open-more-sheet') openMoreSheet();
         else if (a === 'close-modal') closeModal();
         // Calendario
@@ -3898,8 +3956,6 @@ ${context}`
           document.getElementById('lk-form').addEventListener('submit', ev => { ev.preventDefault(); const fd = new FormData(ev.target); state.portalLinks.push({ id: 'lk_' + Date.now(), title: String(fd.get('title')).trim(), subtitle: String(fd.get('subtitle') || ''), url: String(fd.get('url')).trim(), builtIn: false }); saveState(); closeModal(); render(); });
         }
         else if (a === 'delete-link') { state.portalLinks = state.portalLinks.filter(l => l.id !== el.dataset.id); saveState(); render(); }
-        else if (a === 'msg-to-note') { const m = state.chatMessages.find(x => x.id === el.dataset.id); if (m) { state.notes.unshift({ id: 'n_' + Date.now(), subjectId: state.subjects[0]?.id || 'gen', title: `Resumen IA (${m.contextKey})`, body: m.text, updatedAt: 'Hoy' }); saveState(); showToast('Guardado en Notas'); } }
-        else if (a === 'msg-to-card') { const m = state.chatMessages.find(x => x.id === el.dataset.id); if (m) { state.flashcards.push({ id: 'f_' + Date.now(), subjectId: state.subjects[0]?.id || 'gen', front: `¿Qué resume la IA sobre ${m.contextKey}?`, back: m.text, rating: null, reviewed: false }); saveState(); showToast('Creada en Flashcards'); } }
         else if (a === 'toggle-dark-mode') { state.darkMode = !state.darkMode; saveState(); render(); showToast(state.darkMode ? 'Modo oscuro activado' : 'Modo claro activado'); }
         else if (a === 'set-ai-provider') { state.aiProvider = el.dataset.provider === 'gemini' ? 'gemini' : 'openai'; saveState(); render(); showToast(`IA activa: ${state.aiProvider === 'gemini' ? 'Google Gemini' : 'ChatGPT (OpenAI)'}`); }
         else if (a === 'delete-openai-key') { state.openaiApiKey = ''; saveState(); render(); showToast('API Key de OpenAI eliminada'); }
@@ -3968,7 +4024,7 @@ ${context}`
         }
         else if (a === 'toggle-bottom-nav-tab') {
           const tid = el.dataset.tab;
-          const cur = Array.isArray(state.bottomNavTabs) ? [...state.bottomNavTabs] : ['inicio', 'calendario', 'horarios', 'galeria'];
+          const cur = Array.isArray(state.bottomNavTabs) ? [...state.bottomNavTabs] : ['inicio', 'calendario', 'horarios', 'archivos'];
           if (cur.includes(tid)) {
             if (cur.length <= 1) { showToast('Dejá al menos 1 acceso en la barra inferior.'); return; }
             state.bottomNavTabs = cur.filter(x => x !== tid);
@@ -3980,12 +4036,73 @@ ${context}`
           saveState(); render();
         }
         else if (a === 'reset-bottom-nav') {
-          state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'galeria'];
+          state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'archivos'];
           saveState(); render(); showToast('Barra inferior restablecida');
         }
         else if (a === 'export-pdf-print') { window.print(); }
+        else if (a === 'export-backup') {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = `estudio-barcelo-backup-${isoDayOffset(0)}.json`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          showToast('Copia de seguridad descargada');
+        }
+        else if (a === 'att-add') {
+          const subId = el.dataset.sub, k = el.dataset.k === 'a' ? 'a' : 'p';
+          if (!state.attendance || typeof state.attendance !== 'object') state.attendance = {};
+          if (!state.attendance[subId]) state.attendance[subId] = { p: 0, a: 0 };
+          state.attendance[subId][k] = (state.attendance[subId][k] || 0) + 1;
+          saveState(); render();
+        }
+        else if (a === 'att-reset') {
+          if (state.attendance) delete state.attendance[el.dataset.sub];
+          saveState(); render(); showToast('Asistencia reiniciada');
+        }
+        else if (a === 'import-topics-to-plan') {
+          const active = getActiveTopicAnalysis();
+          if (!active || !(active.topics || []).length) {
+            planTab = 'temas'; render(); showToast('Subí un PDF de temas primero'); return;
+          }
+          let added = 0;
+          (active.topics || []).filter(t => !t.reviewed).forEach(t => {
+            if (!state.planTopics.some(pt => pt.title.toLowerCase() === t.name.toLowerCase())) {
+              const prio = t.importance === 'alta' ? 'Alta' : (t.importance === 'media' ? 'Media' : 'Baja');
+              state.planTopics.push({ id: 'pt_' + Date.now() + '_' + added, title: t.name, subjectId: active.subjectId || state.subjects[0]?.id || 'gen', hours: t.importance === 'alta' ? 2 : 1, priority: prio });
+              added++;
+            }
+          });
+          saveState(); render();
+          showToast(added ? `${added} tema(s) importados al Plan` : 'Todos los temas pendientes ya estaban en el Plan');
+        }
+        else if (a === 'all-topics-to-plan-and-generate') {
+          const active = getActiveTopicAnalysis();
+          if (active && (active.topics || []).length) {
+            let added = 0;
+            (active.topics || []).filter(t => !t.reviewed).forEach(t => {
+              if (!state.planTopics.some(pt => pt.title.toLowerCase() === t.name.toLowerCase())) {
+                const prio = t.importance === 'alta' ? 'Alta' : (t.importance === 'media' ? 'Media' : 'Baja');
+                state.planTopics.push({ id: 'pt_' + Date.now() + '_' + added, title: t.name, subjectId: active.subjectId || state.subjects[0]?.id || 'gen', hours: t.importance === 'alta' ? 2 : 1, priority: prio });
+                added++;
+              }
+            });
+            planTab = 'plan';
+            saveState();
+            buildStudyPlan();
+            showToast(added ? `${added} tema(s) enviados y plan generado` : 'Plan actualizado con los temas cargados');
+          } else {
+            showToast('Subí un PDF con temas primero');
+          }
+        }
       });
 
+      document.addEventListener('click', e => {
+        const pt = e.target.closest('[data-plan-tab]');
+        if (pt) { planTab = pt.dataset.planTab; render(); return; }
+        const fv = e.target.closest('[data-files-view]');
+        if (fv) { filesView = fv.dataset.filesView; render(); return; }
+      });
       document.getElementById('modal-root').addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
 
       // ================= SINCRONIZACIÓN (Firebase, plan gratuito) =================
