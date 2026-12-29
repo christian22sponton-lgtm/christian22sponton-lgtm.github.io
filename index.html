@@ -1124,7 +1124,7 @@ ${snippet}`
         const due = (date, time, before) => { const d = parseLocalIso(date); const [h, m] = String(time || '09:00').split(':'); d.setHours(+h, +m, 0, 0); const diff = d - now - before * 60000; return diff <= 0 && diff > -10 * 60000; };
         const once = (key, title, body) => { if (localStorage.getItem('aviso_' + key)) return; localStorage.setItem('aviso_' + key, '1'); notify(title, body); };
         [...state.reminders, ...state.calendarEvents].forEach(e => { if (e.date && due(e.date, e.time, 0)) once(e.date + e.time + e.title, e.title, 'Hoy ' + (e.time || '')); });
-        state.slots.forEach(sl => { const sub = getSub(sl.subjectId); if (sl.weekday === now.getDay() && sub.alarmMin && due(today, sl.start, sub.alarmMin)) once(today + sl.id, sub.name, 'Clase a las ' + sl.start); });
+        state.slots.forEach(sl => { const sub = getSub(sl.subjectId); if (dayOk(sl) && sl.weekday === now.getDay() && sub.alarmMin && due(today, sl.start, sub.alarmMin)) once(today + sl.id, sub.name, 'Clase a las ' + sl.start); });
       }
       setInterval(checkAlerts, 30000);
 
@@ -1320,6 +1320,81 @@ ${snippet}`
           showToast(added + ' pregunta(s) guardadas');
         }
         saveState(); render();
+      });
+
+      // ===== Mi cursada 6° año, Comisión 39 (2027) =====
+      let schedRef = '';
+      // nombre | inicio | fin | clases (día 1=lunes, hora inicio-fin, T teórica / P práctica)
+      const C39 = [
+        'Cirugía|1705|0207|1 17-19T,2 20-21P,1 14-15P,1 15-16P,1 11-13T,1 9-11T,4 7-9T,4 17-18:30T,3 21-23T,2 7-9T',
+        'Dermatología|1511|2611|5 11-13T,5 17-19T,2 15-17T,1 15-17T,1 13-15T,5 9-11T,6 7-9T,5 15-17T,2 9-11T,6 11-13T,6 9-11T',
+        'Emergentología|0102|2602|3 10-22P,5 9-11T,2 9-11T,1 9-11T,4 7-9T,5 13-15P,5 10-22P,1 10-22P,6 10-22P',
+        'Epidemiología VI|0803|2606|5 21-23T,6 9-11P',
+        'Ginecología|1808|1709|2 19-21P,2 11-13T,5 21-23T,2 7-9T,5 15-17T,2 13-15T,1 11-13T,4 7-9T,5 11-13T,5 7-9T,4 9-11P,1 13-15P,5 17-19P',
+        'Infectología|0507|1308|2 15-17P,1 9-11T,4 11-13T,4 17-19T,4 15-17T,4 9-11T,1 11-13T,1 7-9T,4 11-13P',
+        'Medicina Interna II|0102|2011|3 17-19T,3 13-15P',
+        'Medicina Legal|0803|2606|3 17-19T',
+        'Neurología|2604|1405|5 7-9T,4 21-23T,4 15-17T,4 9-11T,1 20-22T,2 21-23T,4 11-13P',
+        'Obstetricia|2009|1510|',
+        'Oftalmología|1810|2910|2 13-15T,5 13-15T,1 13-15T',
+        'Ortopedia y Traumatología|0103|1903|2 11-13P,2 17-19T,1 19:30-21T,4 15-17T,4 9-11T,2 9-11P,2 7-9P,2 15-17P,4 7-9P',
+        'Otorrinolaringología|0111|1211|5 11-13T,4 11-13T,1 17-19T,2 17-19T',
+        'Pediatría|2203|2304|1 7-9P,1 13-15T,4 21-23T,4 19-21T,4 7-9T,4 17-19T,4 11-13T,1 15-17T,2 12:30-14T,5 15-17T,4 15-17T,5 9-11P,1 9-11P,2 9-11P,5 7-9P,4 9-11P',
+        'Urología|2911|1012|5 9-11T,5 7-9T,4 19-21T,4 17-19T,4 15-17T,2 19:30-20P'
+      ];
+      // ERAs: materia | título | fechas DDMM del día en que se cursa
+      const C39_EX = [
+        'Medicina Interna II|ERA 1 Endocrinología|2804', 'Medicina Interna II|Recuperatorio 1 de ERA 1|1205', 'Medicina Interna II|ERA 2 Reumatología|0707', 'Medicina Interna II|Recuperatorio 1 de ERA 2 (verificar)|2807', 'Medicina Interna II|ERA 3 Hematología y Oncología|2209', 'Medicina Interna II|Recuperatorio 1 de ERA 3|0610', 'Medicina Interna II|ERA 4 Renal y Medio Interno|1711', 'Medicina Interna II|Recuperatorio 1 de ERA 4|2411', 'Medicina Interna II|Recuperatorio 2 (ERAs 1 a 4)|0112', 'Medicina Interna II|ERA Terapéutica Clínica II|2411', 'Medicina Interna II|Recuperatorio 1 Terapéutica II|0112', 'Medicina Interna II|Recuperatorio 2 Terapéutica II (verificar)|0812',
+        'Medicina Legal|ERA 1|2104', 'Medicina Legal|ERA 2|0206', 'Medicina Legal|Recuperatorio (verificar)|2306',
+        'Epidemiología VI|ERA 1|2304', 'Epidemiología VI|ERA 2|0406', 'Epidemiología VI|Recuperatorio (verificar)|2506'
+      ];
+      const C39_FINALS = [['Medicina Interna II', '1512'], ['Medicina Legal', '0607 3108 3011'], ['Epidemiología VI', '0207 0309 0312']];
+
+      function loadC39() {
+        const iso = d => '2027-' + d.slice(2) + '-' + d.slice(0, 2);
+        const colors = ['#2563eb', '#7c3aed', '#0d9488', '#db2777', '#d97706', '#4f46e5', '#dc2626', '#16a34a'];
+        const subjects = [], slots = [], events = [], idOf = {};
+        const ev = (title, date, category, subjectId) => events.push({ id: 'c39_e' + events.length, title, date, time: '09:00', category, subjectId, source: 'c39' });
+        C39.forEach((row, i) => {
+          const [name, a, b, classes] = row.split('|'), id = 'c39_' + i;
+          idOf[name] = id;
+          subjects.push({ id, name, color: colors[i % colors.length], room: 'Com. 39', alarmMin: 0 });
+          classes.split(',').filter(Boolean).forEach((c, n) => {
+            const [day, range] = c.split(' '), tipo = range.slice(-1) === 'P' ? 'Práctica' : 'Teórica';
+            const [start, end] = range.slice(0, -1).split('-').map(t => (t.includes(':') ? t : t + ':00').padStart(5, '0'));
+            slots.push({ id: id + '_' + n, subjectId: id, weekday: +day, start, end, tipo, from: iso(a), to: iso(b) });
+          });
+          if (!/Interna|Legal|Epidem/.test(name)) { const d = parseLocalIso(iso(b)); d.setDate(d.getDate() + 5 - d.getDay()); ev(name + ': evaluación de fin de especialidad', formatLocalIso(d), 'ERA', id); }
+        });
+        C39_EX.forEach(r => { const [m, t, d] = r.split('|'); ev(m + ': ' + t, iso(d), /Recup/.test(t) ? 'Recup' : 'ERA', idOf[m]); });
+        C39_FINALS.forEach(([m, l]) => l.split(' ').forEach(d => ev('Final ' + m, iso(d), 'Final', idOf[m])));
+        const old = x => String(x.id).startsWith('c39_');
+        state.subjects = state.subjects.filter(x => !old(x)).concat(subjects);
+        state.slots = state.slots.filter(x => !old(x)).concat(slots);
+        state.calendarEvents = state.calendarEvents.filter(x => !old(x) && !String(x.id).endsWith('_6') && !/pdf/i.test(x.source || '')).concat(events);
+      }
+
+      function refDate() {
+        const today = isoDayOffset(0);
+        if (schedRef) return schedRef;
+        if (state.slots.some(s => !s.from || (s.from <= today && today <= s.to))) return today;
+        return state.slots.map(s => s.from).filter(f => f > today).sort()[0] || today;
+      }
+      function weekSlots() {
+        const d = parseLocalIso(refDate()); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+        const mon = formatLocalIso(d); d.setDate(d.getDate() + 5); const sat = formatLocalIso(d);
+        return state.slots.filter(s => !s.from || (s.from <= sat && s.to >= mon));
+      }
+      function dayOk(s) { const t = isoDayOffset(0); return !s.from || (s.from <= t && t <= s.to); }
+
+      function schedExtras() {
+        return `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-3 mb-3 space-y-2"><button type="button" id="x-c39" class="btn-primary w-full rounded-xl py-3 text-sm font-bold">Cargar mi cursada (Comisión 39)</button>
+          ${state.scheduleTab === 'semanal' ? `<label class="block text-xs font-bold">Ver la semana del <input type="date" id="x-week" value="${refDate()}" class="ml-2 rounded-lg border border-[#E2E8F0] px-2 py-1"></label>` : ''}</div>`;
+      }
+      document.addEventListener('change', e => { if (e.target.id === 'x-week') { schedRef = e.target.value; render(); } });
+      document.addEventListener('click', e => {
+        if (!e.target.closest('#x-c39')) return;
+        loadC39(); state.scheduleTab = 'semanal'; schedRef = '2027-02-01'; saveState(); render(); showToast('Cursada, ERAs y finales cargados');
       });
 
       // ===== Calendario Académico Medicina 2027 (fechas en formato DDMM) =====
@@ -1640,7 +1715,7 @@ ${snippet}`
       function renderHorarios() {
         const jsDay = new Date().getDay();
         const todayName = DAYS_FULL[jsDay];
-        const todaySlots = state.slots.filter(s => s.weekday === jsDay).sort((a, b) => a.start.localeCompare(b.start));
+        const todaySlots = state.slots.filter(s => s.weekday === jsDay && dayOk(s)).sort((a, b) => a.start.localeCompare(b.start));
 
         const subBar = `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1670,7 +1745,7 @@ ${snippet}`
                   <div class="p-3.5 rounded-2xl bg-[#F4F6F9] border-l-4 flex items-center justify-between gap-2" style="border-left-color:${esc(sub.color)}">
                     <div class="min-w-0">
                       <p class="text-sm font-bold truncate">${esc(sub.name)}</p>
-                      <p class="text-xs text-[#5A6275]">${slot.start}–${slot.end} · ${esc(sub.room)}</p>
+                      <p class="text-xs text-[#5A6275]">${slot.start}–${slot.end} · ${slot.tipo ? slot.tipo + ' · ' : ''}${esc(sub.room)}</p>
                     </div>
                     <select data-alarm-sub="${sub.id}" class="text-xs rounded-lg border border-[#E2E8F0] bg-white px-2 py-1.5 shrink-0">
                       ${[0, 10, 15, 30, 60].map(m => `<option value="${m}" ${sub.alarmMin === m ? 'selected' : ''}>${m === 0 ? 'Off' : m + 'm'}</option>`).join('')}
@@ -1691,7 +1766,7 @@ ${snippet}`
                   ${hours.map(h => `<tr><td class="p-1.5 border-b border-r border-[#E2E8F0] text-[10px] font-semibold text-[#5A6275] bg-[#F4F6F9]/40">${String(h).padStart(2, '0')}:00</td>
                     ${DAYS.map((_, di) => {
                       const weekday = di + 1;
-                      const match = state.slots.filter(s => { const sh = parseInt(s.start.split(':')[0], 10); const eh = parseInt(s.end.split(':')[0], 10); return s.weekday === weekday && h >= sh && h < eh; });
+                      const match = weekSlots().filter(s => { const sh = parseInt(s.start.split(':')[0], 10); const eh = parseInt(s.end.split(':')[0], 10); return s.weekday === weekday && h >= sh && h < eh; });
                       return `<td class="p-1 border-b border-r border-[#E2E8F0] last:border-r-0 h-10 align-top">${match.map(s => { const sub = getSub(s.subjectId); const isStart = h === parseInt(s.start.split(':')[0], 10); return `<div class="rounded px-1.5 py-0.5 text-white text-[10px] font-semibold flex items-center justify-between gap-1" style="background:${esc(sub.color)}"><span class="truncate">${isStart ? esc(sub.name) : '·'}</span>${isStart ? `<button type="button" data-action="delete-slot" data-id="${s.id}" class="text-white/80"><i data-lucide="x" class="w-3 h-3"></i></button>` : ''}</div>`; }).join('')}</td>`;
                     }).join('')}
                   </tr>`).join('')}
@@ -1703,7 +1778,7 @@ ${snippet}`
         return `${subBar}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${DAYS.map((day, idx) => {
-              const items = state.slots.filter(s => s.weekday === idx + 1).sort((a, b) => a.start.localeCompare(b.start));
+              const items = weekSlots().filter(s => s.weekday === idx + 1).sort((a, b) => a.start.localeCompare(b.start));
               return `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-2"><h3 class="text-sm font-bold text-[#0047b3]">${day}</h3>${items.length === 0 ? `<p class="text-xs text-[#5A6275]">Sin clases</p>` : items.map(slot => { const sub = getSub(slot.subjectId); return `<div class="p-3 rounded-xl bg-[#F4F6F9] border-l-4 flex items-center justify-between gap-2" style="border-left-color:${esc(sub.color)}"><div class="min-w-0"><p class="text-sm font-bold truncate">${esc(sub.name)}</p><p class="text-xs text-[#5A6275]">${slot.start}–${slot.end} · ${esc(sub.room)}</p></div><button type="button" data-action="delete-slot" data-id="${slot.id}" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`; }).join('')}</div>`;
             }).join('')}
           </div>`;
@@ -3170,7 +3245,7 @@ ${context}`
         else if (state.activeTab === 'examenes') c.innerHTML = renderExamenes();
         else if (state.activeTab === 'cuenta') c.innerHTML = `<div class="space-y-3">${exCountdown()}</div>`;
         else if (state.activeTab === 'calendario') c.innerHTML = '<button type="button" id="x-cal" class="btn-primary w-full rounded-xl py-3 text-sm font-bold mb-3">Cargar calendario Barceló 2027</button>' + renderCalendario();
-        else if (state.activeTab === 'horarios') c.innerHTML = renderHorarios();
+        else if (state.activeTab === 'horarios') c.innerHTML = schedExtras() + renderHorarios();
         else if (state.activeTab === 'plan') c.innerHTML = renderPlan();
         else if (state.activeTab === 'recordatorios') c.innerHTML = renderRecordatorios();
         else if (state.activeTab === 'tareas') c.innerHTML = renderTareas();
