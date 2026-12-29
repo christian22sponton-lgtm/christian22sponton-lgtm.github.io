@@ -42,6 +42,18 @@
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
     }
+    #main-content, #modal-card {
+      scroll-padding-top: 28vh;
+      scroll-padding-bottom: 35vh;
+    }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+    textarea,
+    select {
+      scroll-margin-block: 30vh;
+    }
+    body.kb-open #main-content {
+      padding-bottom: 45vh !important;
+    }
     .btn-primary {
       background-color: var(--primary);
       color: #fff;
@@ -66,13 +78,39 @@
     .card-back { transform: rotateY(180deg); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .preview-mobile {
-      max-width: 420px;
-      margin: 12px auto;
-      border-radius: 30px;
-      box-shadow: 0 24px 55px -16px rgba(26, 31, 54, 0.25), 0 0 0 7px #1A1F36;
-      height: min(830px, calc(100vh - 24px));
-      overflow: hidden;
+    #bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+      padding-left: 4px;
+      padding-right: 4px;
+      padding-top: 6px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      min-height: 60px;
+    }
+    #bottom-nav.hidden,
+    #bottom-nav.md\:hidden {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      #bottom-nav.md\:hidden {
+        display: grid !important;
+      }
+      body.kb-open #bottom-nav {
+        display: none !important;
+      }
+      #root-wrapper {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+    }
+    #bottom-nav .mob-btn {
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      justify-content: center;
     }
     .toast-enter { animation: toastIn 0.22s ease-out forwards; }
     @keyframes toastIn {
@@ -95,9 +133,6 @@
     html.dark body {
       background: #0B1220;
       color: #EDF2F7;
-    }
-    html.dark .preview-mobile {
-      box-shadow: 0 24px 55px -16px rgba(0, 0, 0, 0.65), 0 0 0 7px #060A13;
     }
     html.dark #app-shell,
     html.dark #app-shell > div,
@@ -221,25 +256,9 @@
   </style>
 </head>
 <body class="antialiased">
-  <div id="root-wrapper" class="min-h-screen flex flex-col">
-    <!-- Barra de vista previa (Escritorio / Celular) -->
-    <div id="preview-bar" class="hidden md:flex items-center justify-between px-4 py-2 bg-[#1A1F36] text-white text-xs shrink-0">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-        <span class="font-semibold">Vista previa interactiva — Estudio+ Fundación Barceló</span>
-      </div>
-      <div class="flex items-center gap-1.5 bg-white/10 p-1 rounded-lg">
-        <button type="button" data-action="set-device" data-mode="desktop" id="btn-desktop" class="px-2.5 py-1 rounded-md font-semibold bg-[#0061f0] text-white flex items-center gap-1">
-          <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Escritorio
-        </button>
-        <button type="button" data-action="set-device" data-mode="mobile" id="btn-mobile" class="px-2.5 py-1 rounded-md font-medium text-slate-200 hover:text-white flex items-center gap-1">
-          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Celular
-        </button>
-      </div>
-    </div>
-
+  <div id="root-wrapper" class="h-screen h-[100dvh] overflow-hidden flex flex-col">
     <!-- Shell principal -->
-    <div id="app-shell" class="flex-1 flex bg-white overflow-hidden relative min-w-0">
+    <div id="app-shell" class="flex-1 min-h-0 flex bg-white overflow-hidden relative min-w-0">
       <!-- NavigationRail lateral (Escritorio) -->
       <aside id="sidebar-rail" class="hidden md:flex flex-col w-[96px] bg-[#F4F6F9] border-r border-[#E2E8F0] py-3 items-center shrink-0 overflow-y-auto no-scrollbar">
         <div class="w-10 h-10 rounded-xl bg-[#0061f0] text-white flex items-center justify-center shadow-sm mb-3 shrink-0">
@@ -249,7 +268,7 @@
       </aside>
 
       <!-- Área de contenido -->
-      <div class="flex-1 flex flex-col min-w-0 bg-white overflow-hidden relative">
+      <div class="flex-1 min-h-0 flex flex-col min-w-0 bg-white overflow-hidden relative">
         <header class="bg-white border-b border-[#E2E8F0] px-4 sm:px-5 py-3 flex items-center justify-between gap-2 shrink-0 z-10">
           <div class="flex items-center gap-2.5 min-w-0">
             <div id="mobile-logo" class="md:hidden w-9 h-9 rounded-xl bg-[#0061f0] text-white flex items-center justify-center shrink-0">
@@ -275,12 +294,12 @@
           </div>
         </header>
 
-        <main id="main-content" class="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F4F6F9]/60 p-3.5 sm:p-6 pb-24 md:pb-8">
+        <main id="main-content" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F4F6F9]/60 p-3.5 sm:p-6 pb-8">
           <div id="view-container" class="max-w-5xl mx-auto space-y-4 w-full min-w-0"></div>
         </main>
 
         <!-- Barra inferior móvil -->
-        <nav id="bottom-nav" class="md:hidden bg-white border-t border-[#E2E8F0] px-1 py-2 flex items-center justify-around shrink-0 z-20" aria-label="Navegación inferior">
+        <nav id="bottom-nav" class="md:hidden bg-white border-t border-[#E2E8F0] shrink-0 z-20 w-full" aria-label="Navegación inferior">
           <button type="button" data-action="go-tab" data-tab="inicio" class="mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-semibold">
             <i data-lucide="home" class="w-5 h-5"></i><span>Inicio</span>
           </button>
@@ -300,8 +319,8 @@
       </div>
 
       <!-- Modal -->
-      <div id="modal-root" class="hidden absolute inset-0 bg-[#1A1F36]/55 backdrop-blur-[2px] z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div id="modal-card" class="w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[90%] overflow-y-auto"></div>
+      <div id="modal-root" class="hidden absolute inset-0 bg-[#1A1F36]/55 backdrop-blur-[2px] z-30 flex items-center justify-center p-3 sm:p-4">
+        <div id="modal-card" class="w-full sm:max-w-xl bg-white rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[84dvh] overflow-y-auto"></div>
       </div>
 
       <!-- Toast -->
@@ -453,7 +472,6 @@
         const now = new Date();
         return {
           userId: userId || 'estudiante_barcelo',
-          deviceMode: 'desktop',
           activeTab: 'inicio',
           streakDays: 0,
           focusedMinutes: 0,
@@ -477,11 +495,14 @@
             Entrega: 'digital',
             Clase: 'clasico'
           },
+          bottomNavTabs: ['inicio', 'calendario', 'horarios', 'galeria'],
           planConfig: {
             startDate: isoDayOffset(0),
             endDate: isoDayOffset(10),
             hoursPerDay: 4,
             startHour: 9,
+            blockHours: 1.5,
+            breakMin: 15,
             freeDays: [0],
             activities: { gym: true, dormir: true, descansar: true, comer: true, salir: false }
           },
@@ -489,7 +510,7 @@
           generatedPlan: [],
           taskView: 'hoy',
           hideDoneTasks: false,
-          deckSubject: 'todas',
+          deckSubject: '',
           cardIndex: 0,
           cardFlipped: false,
           noteSearch: '',
@@ -510,17 +531,16 @@
           topicFilterReviewed: 'todos',
           topicSearch: '',
           topicAnalyses: [],
-          // Carpetas Galería y Gestor de Archivos
-          galleryFolders: [
-            { id: 'gf_pediat', name: 'Pediatría', color: '#0061f0' },
-            { id: 'gf_cirug', name: 'Cirugía', color: '#ef4444' }
-          ],
-          activeGalleryFolder: 'gf_pediat',
-          fileFolders: [
-            { id: 'ff_pediat', name: 'Pediatría', color: '#0061f0' },
-            { id: 'ff_cronos', name: 'Cronogramas', color: '#10b981' }
-          ],
-          activeFileFolder: 'ff_pediat',
+          // Selecciones independientes por pestaña (no se propagan desde Flashcards)
+          activeNotesSubject: 'todas',
+          activeTasksSubject: 'todas',
+          activeTopicsSubject: 'gen',
+          activePlanSubject: 'gen',
+          // Carpetas Galería y Gestor de Archivos (arrancan vacías para que vos las crees)
+          galleryFolders: [],
+          activeGalleryFolder: '',
+          fileFolders: [],
+          activeFileFolder: '',
           subjects: [],
           slots: [],
           reminders: [],
@@ -547,6 +567,23 @@
         Object.entries(ids).forEach(([k, list]) => state[k] = (state[k] || []).filter(x => !list.includes(x.id)));
         const rest = JSON.stringify({ ...state, subjects: [], pomo: null });
         state.subjects = (state.subjects || []).filter(x => !['pediat','anat','histo'].includes(x.id) || rest.includes('"' + x.id + '"'));
+        if (!Array.isArray(state.bottomNavTabs) || !state.bottomNavTabs.length) {
+          state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'galeria'];
+        }
+        state.bottomNavTabs = state.bottomNavTabs.filter(id => NAV_ITEMS.some(n => n.id === id)).slice(0, 4);
+        if (!state.bottomNavTabs.length) state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'galeria'];
+        if (!state._cleanedDefaultFolders) {
+          state._cleanedDefaultFolders = true;
+          const legacyG = ['gf_pediat', 'gf_cirug'];
+          const legacyF = ['ff_pediat', 'ff_cronos'];
+          state.galleryFolders = (state.galleryFolders || []).filter(f => !legacyG.includes(f.id));
+          state.fileFolders = (state.fileFolders || []).filter(f => !legacyF.includes(f.id) || (state.fileFolderDriveLinks && (state.fileFolderDriveLinks[f.id] || []).length > 0));
+          if (!state.galleryFolders.some(f => f.id === state.activeGalleryFolder)) state.activeGalleryFolder = state.galleryFolders[0]?.id || '';
+          if (!state.fileFolders.some(f => f.id === state.activeFileFolder)) state.activeFileFolder = state.fileFolders[0]?.id || '';
+        }
+        if (state.deckSubject && state.deckSubject !== 'todas' && !state.subjects.some(s => s.id === state.deckSubject)) {
+          state.deckSubject = state.subjects[0]?.id || '';
+        }
         state.generatedPlan = state.planTopics.length ? state.generatedPlan : [];
       }
       cleanExamples();
@@ -980,33 +1017,6 @@ ${snippet}`
         }
       }
 
-      // ---- Layout responsivo ----
-      function applyDeviceLayout() {
-        const shell = document.getElementById('app-shell');
-        const rail = document.getElementById('sidebar-rail');
-        const bottomNav = document.getElementById('bottom-nav');
-        const logo = document.getElementById('mobile-logo');
-        const btnD = document.getElementById('btn-desktop');
-        const btnM = document.getElementById('btn-mobile');
-
-        if (state.deviceMode === 'mobile') {
-          shell.classList.add('preview-mobile');
-          rail.classList.add('hidden');
-          rail.classList.remove('md:flex');
-          bottomNav.classList.remove('md:hidden');
-          logo.classList.remove('md:hidden');
-          if (btnM) btnM.className = 'px-2.5 py-1 rounded-md font-semibold bg-[#0061f0] text-white flex items-center gap-1';
-          if (btnD) btnD.className = 'px-2.5 py-1 rounded-md font-medium text-slate-200 hover:text-white flex items-center gap-1';
-        } else {
-          shell.classList.remove('preview-mobile');
-          rail.classList.add('md:flex');
-          bottomNav.classList.add('md:hidden');
-          logo.classList.add('md:hidden');
-          if (btnD) btnD.className = 'px-2.5 py-1 rounded-md font-semibold bg-[#0061f0] text-white flex items-center gap-1';
-          if (btnM) btnM.className = 'px-2.5 py-1 rounded-md font-medium text-slate-200 hover:text-white flex items-center gap-1';
-        }
-      }
-
       function applyTheme() {
         document.documentElement.classList.toggle('dark', Boolean(state.darkMode));
         const btn = document.getElementById('theme-toggle-btn');
@@ -1022,7 +1032,6 @@ ${snippet}`
         const home = state.activeTab === 'inicio';
         ['page-title', 'page-subtitle'].forEach(id => document.getElementById(id).parentElement.style.visibility = home ? 'hidden' : '');
         document.getElementById('mobile-logo').style.display = home ? 'none' : '';
-        applyDeviceLayout();
         const meta = NAV_ITEMS.find(n => n.id === state.activeTab) || NAV_ITEMS[0];
         document.getElementById('page-title').textContent = meta.id === 'inicio' ? 'Estudio+ Barceló' : meta.label;
         document.getElementById('page-subtitle').textContent = meta.subtitle;
@@ -1039,11 +1048,20 @@ ${snippet}`
           `;
         }).join('');
 
-        document.querySelectorAll('.mob-btn').forEach(btn => {
-          const tab = btn.dataset.tab;
-          const active = tab === state.activeTab || (!tab && !['inicio', 'calendario', 'horarios', 'galeria'].includes(state.activeTab));
-          btn.className = `mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] transition-colors ${active ? 'text-[#0061f0] bg-[#0061f0]/10 font-bold' : 'text-[#5A6275] font-medium'}`;
-        });
+        const pinnedIds = (Array.isArray(state.bottomNavTabs) && state.bottomNavTabs.length)
+          ? state.bottomNavTabs.filter(id => NAV_ITEMS.some(n => n.id === id)).slice(0, 4)
+          : ['inicio', 'calendario', 'horarios', 'galeria'];
+        const bNav = document.getElementById('bottom-nav');
+        if (bNav) {
+          const pinnedItems = pinnedIds.map(id => NAV_ITEMS.find(n => n.id === id)).filter(Boolean);
+          const totalCols = pinnedItems.length + 1;
+          bNav.style.gridTemplateColumns = `repeat(${totalCols}, minmax(0, 1fr))`;
+          const moreActive = !pinnedIds.includes(state.activeTab);
+          bNav.innerHTML = pinnedItems.map(it => {
+            const active = it.id === state.activeTab;
+            return `<button type="button" data-action="go-tab" data-tab="${it.id}" class="mob-btn flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl text-[10px] leading-tight transition-colors ${active ? 'text-[#0061f0] bg-[#0061f0]/10 font-bold' : 'text-[#5A6275] font-medium'}"><i data-lucide="${it.icon}" class="w-5 h-5 shrink-0"></i><span class="truncate w-full text-center">${it.label}</span></button>`;
+          }).join('') + `<button type="button" data-action="open-more-sheet" class="mob-btn flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl text-[10px] leading-tight transition-colors ${moreActive ? 'text-[#0061f0] bg-[#0061f0]/10 font-bold' : 'text-[#5A6275] font-medium'}"><i data-lucide="grid-2x2" class="w-5 h-5 shrink-0"></i><span class="truncate w-full text-center">Más</span></button>`;
+        }
       }
 
       // ================= INICIO =================
@@ -1180,7 +1198,7 @@ ${snippet}`
         const cls = 'w-full rounded-xl border border-[#E2E8F0] py-3 text-sm font-semibold';
         if (b.id === 'x-cal') openModal(`<h3 class="text-base font-bold mb-2">Calendario 2027: elegí tu año</h3><p class="text-xs mb-3">Reemplaza las fechas importadas antes desde PDF. Podés sumar más de un año.</p><div class="space-y-2">${['1','2','3','4','5','6','extra'].map(y => `<button type="button" class="${cls}" data-year="${y}">${y === 'extra' ? 'Inglés e Informática' : y + '° año'}</button>`).join('')}</div>`);
         else if (b.dataset.year === '6' && !b.dataset.cuat) openModal(`<h3 class="text-base font-bold mb-2">6° año</h3><p class="text-xs mb-2">Materias: elegí el cuatrimestre.</p><div class="space-y-2">${[['1','Primer cuatrimestre'],['2','Segundo cuatrimestre'],['0','Los dos']].map(([c, t]) => `<button type="button" class="${cls}" data-year="6" data-cuat="${c}">${t}</button>`).join('')}</div>
-          <h4 class="text-sm font-bold mt-4 mb-2">Agregar una especialidad que curso</h4><div class="space-y-2 text-xs"><input id="esp-n" placeholder="Nombre (ej. Pediatría)" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"><select id="esp-c" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"><option value="1">Primer cuatrimestre</option><option value="2">Segundo cuatrimestre</option></select><label class="block">Último día de la especialidad<input id="esp-f" type="date" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"></label><button type="button" id="esp-add" class="${cls}">Agregar especialidad</button></div>`);
+          <h4 class="text-sm font-bold mt-4 mb-2">Agregar una especialidad que curso</h4><div class="space-y-2 text-xs"><input id="esp-n" placeholder="Nombre de la especialidad" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"><select id="esp-c" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"><option value="1">Primer cuatrimestre</option><option value="2">Segundo cuatrimestre</option></select><label class="block">Último día de la especialidad<input id="esp-f" type="date" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"></label><button type="button" id="esp-add" class="${cls}">Agregar especialidad</button></div>`);
         else if (b.id === 'esp-add') {
           const n = document.getElementById('esp-n').value.trim(), f = document.getElementById('esp-f').value, c = document.getElementById('esp-c').value;
           if (!n || !f) return showToast('Completá el nombre y la fecha');
@@ -1382,7 +1400,7 @@ ${snippet}`
             <button type="button" data-action="close-modal" class="p-1 text-slate-400 shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
           <p class="text-[11px] text-[#5A6275] mb-2">Editá cualquier título, fecha u hora antes de guardar. Los horarios respetan la zona horaria local sin desfases.</p>
-          <input id="pdf-filter-input" type="search" placeholder="Filtrar por materia (ej. Pediatría, Cirugía, Anatomía)..." class="w-full mb-2.5 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs" />
+          <input id="pdf-filter-input" type="search" placeholder="Filtrar por materia o fecha..." class="w-full mb-2.5 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs" />
           <div id="pdf-preview-list" class="max-h-72 overflow-y-auto space-y-2 mb-3">
             ${pendingPdfItems.map((item, idx) => `
               <div class="pdf-edit-row p-2.5 rounded-xl bg-[#F4F6F9] border border-[#E2E8F0] space-y-1.5" data-text="${esc((item.title + ' ' + item.category + ' ' + item.date).toLowerCase())}">
@@ -1522,58 +1540,108 @@ ${snippet}`
       }
 
       // ================= PLAN DE ESTUDIO (MOBILE-FIRST PULIDO) =================
-      function buildStudyPlan() {
+      function getPlanStats() {
         const cfg = state.planConfig;
         const start = parseLocalIso(cfg.startDate);
         const end = parseLocalIso(cfg.endDate);
+        let studyDays = 0;
+        if (end >= start) {
+          const cur = new Date(start);
+          let guard = 0;
+          while (cur <= end && guard < 120) {
+            if (!cfg.freeDays.includes(cur.getDay())) studyDays++;
+            cur.setDate(cur.getDate() + 1);
+            guard++;
+          }
+        }
+        const hoursPerDay = Math.max(0.5, Number(cfg.hoursPerDay) || 4);
+        const availableHours = Math.round(studyDays * hoursPerDay * 10) / 10;
+        const neededHours = Math.round(state.planTopics.reduce((acc, t) => acc + Math.max(0.5, Number(t.hours) || 1), 0) * 10) / 10;
+        return { studyDays, availableHours, neededHours, enough: neededHours <= availableHours };
+      }
+
+      function buildStudyPlan() {
+        const cfg = state.planConfig;
+        if (!state.planTopics.length) { showToast('Agregá al menos un tema antes de generar el plan.'); return; }
+        const start = parseLocalIso(cfg.startDate);
+        const end = parseLocalIso(cfg.endDate);
         if (end < start) { showToast('La fecha objetivo debe ser posterior al inicio.'); return; }
-        const hoursPerDay = Math.max(1, Number(cfg.hoursPerDay) || 3);
+        const hoursPerDay = Math.max(0.5, Number(cfg.hoursPerDay) || 3);
         const startHour = Math.max(6, Math.min(20, Number(cfg.startHour) || 9));
-        const queue = state.planTopics.map(t => ({ title: t.title, subjectId: t.subjectId, remaining: Math.max(0.5, Number(t.hours) || 1) }));
+        const blockLen = Math.max(0.5, Math.min(3, Number(cfg.blockHours) || 1.5));
+        const breakHrs = Math.max(0, Math.min(60, Number(cfg.breakMin) || 15)) / 60;
+        const prioRank = { Alta: 0, Media: 1, Baja: 2 };
+        const queue = [...state.planTopics]
+          .sort((a, b) => (prioRank[a.priority || 'Media'] ?? 1) - (prioRank[b.priority || 'Media'] ?? 1))
+          .map(t => ({ id: t.id, title: t.title, subjectId: t.subjectId || 'gen', priority: t.priority || 'Media', remaining: Math.max(0.5, Number(t.hours) || 1) }));
         const schedule = [];
         const cur = new Date(start);
         let qIdx = 0;
+        let overflowHours = 0;
 
-        while (cur <= end && schedule.length < 31) {
+        while (cur <= end && schedule.length < 60) {
           const dow = cur.getDay();
           const dateStr = formatLocalIso(cur);
           const isFree = cfg.freeDays.includes(dow);
           const dayLabel = `${DAYS_FULL[dow]} ${dateStr}`;
           const blocks = [];
           if (isFree) {
-            blocks.push({ time: 'Todo el día', label: 'Día libre y descanso', kind: 'libre' });
-            if (cfg.activities.salir) blocks.push({ time: 'Tarde / Noche', label: 'Salir / tiempo social', kind: 'actividad' });
-            if (cfg.activities.gym) blocks.push({ time: 'Opcional', label: 'Gym / ejercicio', kind: 'actividad' });
+            blocks.push({ id: uid('blk'), time: 'Todo el día', label: 'Día libre y descanso', kind: 'libre' });
+            if (cfg.activities.salir) blocks.push({ id: uid('blk'), time: 'Tarde / Noche', label: 'Salir / tiempo social', kind: 'actividad' });
+            if (cfg.activities.gym) blocks.push({ id: uid('blk'), time: 'Opcional', label: 'Gym / ejercicio', kind: 'actividad' });
           } else {
             let h = startHour, used = 0, studyCount = 0;
-            while (used < hoursPerDay && qIdx < queue.length) {
+            while (used < hoursPerDay - 0.01 && qIdx < queue.length) {
               const topic = queue[qIdx];
-              const chunk = Math.min(1.5, topic.remaining, hoursPerDay - used);
-              blocks.push({ time: `${fmtHour(h)}–${fmtHour(h + chunk)}`, label: topic.title, subjectId: topic.subjectId, kind: 'estudio' });
+              const chunk = Math.round(Math.min(blockLen, topic.remaining, hoursPerDay - used) * 100) / 100;
+              blocks.push({
+                id: uid('blk'),
+                time: `${fmtHour(h)}–${fmtHour(h + chunk)}`,
+                label: topic.title,
+                subjectId: topic.subjectId,
+                priority: topic.priority,
+                hours: chunk,
+                done: false,
+                kind: 'estudio'
+              });
               h += chunk; used += chunk; studyCount++; topic.remaining -= chunk;
               if (topic.remaining <= 0.01) qIdx++;
-              if (cfg.activities.descansar && used < hoursPerDay && qIdx < queue.length) {
-                blocks.push({ time: `${fmtHour(h)}–${fmtHour(h + 0.25)}`, label: 'Descanso (15 min)', kind: 'actividad' });
-                h += 0.25;
+              if (cfg.activities.descansar && breakHrs > 0 && used < hoursPerDay - 0.01 && qIdx < queue.length) {
+                blocks.push({ id: uid('blk'), time: `${fmtHour(h)}–${fmtHour(h + breakHrs)}`, label: `Descanso (${Math.round(breakHrs * 60)} min)`, kind: 'actividad' });
+                h += breakHrs;
               }
-              if (cfg.activities.comer && studyCount === 2) {
-                blocks.push({ time: `${fmtHour(h)}–${fmtHour(h + 1)}`, label: 'Comer / almuerzo', kind: 'actividad' });
+              if (cfg.activities.comer && studyCount === 2 && h >= 11.5 && h <= 14.5) {
+                blocks.push({ id: uid('blk'), time: `${fmtHour(h)}–${fmtHour(h + 1)}`, label: 'Almuerzo', kind: 'actividad' });
                 h += 1;
               }
             }
-            if (cfg.activities.gym) blocks.push({ time: `${fmtHour(Math.max(h + 0.5, 18))}–${fmtHour(Math.max(h + 1.5, 19))}`, label: 'Gym / ejercicio', kind: 'actividad' });
-            if (cfg.activities.dormir) blocks.push({ time: '23:30–07:30', label: 'Dormir (8 h)', kind: 'actividad' });
+            if (cfg.activities.gym && h < 21.5) blocks.push({ id: uid('blk'), time: `${fmtHour(Math.max(h + 0.5, 18))}–${fmtHour(Math.max(h + 1.5, 19))}`, label: 'Gym / ejercicio', kind: 'actividad' });
+            if (cfg.activities.dormir) blocks.push({ id: uid('blk'), time: '23:30–07:30', label: 'Dormir (8 h)', kind: 'actividad' });
+            if (blocks.some(b => b.kind === 'estudio')) schedule.push({ date: dateStr, dayLabel, isFree, blocks, hoursPlanned: Math.round(used * 10) / 10 });
+            else if (qIdx >= queue.length) break;
+            cur.setDate(cur.getDate() + 1);
+            continue;
           }
-          schedule.push({ date: dateStr, dayLabel, isFree, blocks });
+          schedule.push({ date: dateStr, dayLabel, isFree, blocks, hoursPlanned: 0 });
           cur.setDate(cur.getDate() + 1);
-          if (qIdx >= queue.length && !isFree && schedule.length >= 2) break;
+          if (qIdx >= queue.length && !isFree) break;
         }
+        for (let i = qIdx; i < queue.length; i++) overflowHours += Math.max(0, queue[i].remaining);
         state.generatedPlan = schedule;
-        saveState(); render(); showToast('¡Plan de estudio generado!');
+        saveState(); render();
+        if (overflowHours > 0.1) {
+          showToast(`Plan generado, pero faltan ${overflowHours.toFixed(1)} h para cubrir todo. Sumá días u horas.`);
+        } else {
+          showToast(`¡Plan generado en ${schedule.length} día(s) cubriendo todos tus temas!`);
+        }
       }
 
       function renderPlan() {
         const cfg = state.planConfig;
+        const stats = getPlanStats();
+        const totalStudyBlocks = state.generatedPlan.reduce((a, d) => a + d.blocks.filter(b => b.kind === 'estudio').length, 0);
+        const doneStudyBlocks = state.generatedPlan.reduce((a, d) => a + d.blocks.filter(b => b.kind === 'estudio' && b.done).length, 0);
+        const planPct = totalStudyBlocks ? Math.round((doneStudyBlocks / totalStudyBlocks) * 100) : 0;
         const actLabels = [
           { key: 'gym', label: 'Gym', icon: 'dumbbell' },
           { key: 'dormir', label: 'Dormir', icon: 'moon' },
@@ -1581,8 +1649,27 @@ ${snippet}`
           { key: 'comer', label: 'Comer', icon: 'utensils' },
           { key: 'salir', label: 'Salir', icon: 'sparkles' }
         ];
+        const prioBadge = p => p === 'Alta' ? 'bg-rose-50 border-rose-200 text-rose-700' : p === 'Baja' ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-amber-50 border-amber-200 text-amber-700';
+
         return `
           <div class="space-y-4 w-full min-w-0">
+            <!-- Resumen de capacidad -->
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white rounded-2xl border border-[#E2E8F0] p-3">
+                <p class="text-[10px] font-semibold text-[#5A6275]">Días hábiles</p>
+                <p class="text-lg font-extrabold text-[#1A1F36] mt-0.5">${stats.studyDays}</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-[#E2E8F0] p-3">
+                <p class="text-[10px] font-semibold text-[#5A6275]">Disponibles</p>
+                <p class="text-lg font-extrabold text-[#0061f0] mt-0.5">${stats.availableHours} h</p>
+              </div>
+              <div class="bg-white rounded-2xl border ${stats.enough ? 'border-emerald-200' : 'border-rose-200'} p-3">
+                <p class="text-[10px] font-semibold text-[#5A6275]">Necesarias</p>
+                <p class="text-lg font-extrabold ${stats.enough ? 'text-emerald-600' : 'text-rose-600'} mt-0.5">${stats.neededHours} h</p>
+              </div>
+            </div>
+            ${!stats.enough && stats.neededHours > 0 ? `<p class="text-[11px] bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3 py-2 font-medium">Te faltan <strong>${(stats.neededHours - stats.availableHours).toFixed(1)} h</strong> para cubrir todos los temas. Sumá más horas por día o extendé la fecha objetivo.</p>` : ''}
+
             <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-3.5">
               <h2 class="text-sm font-bold text-[#1A1F36]">1. Configurá tu disponibilidad</h2>
               <div class="grid grid-cols-2 gap-3 text-xs">
@@ -1593,10 +1680,20 @@ ${snippet}`
                   <input id="plan-end" type="date" value="${esc(cfg.endDate)}" class="mt-1 w-full min-w-0 rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] px-2.5 py-2.5 text-xs text-[#1A1F36]" />
                 </label>
                 <label class="text-[#5A6275] font-medium block">Horas/día
-                  <input id="plan-hours" type="number" min="1" max="12" step="0.5" value="${cfg.hoursPerDay}" class="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] px-3 py-2.5 text-xs text-[#1A1F36]" />
+                  <input id="plan-hours" type="number" min="0.5" max="14" step="0.5" value="${cfg.hoursPerDay}" class="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] px-3 py-2.5 text-xs text-[#1A1F36]" />
                 </label>
                 <label class="text-[#5A6275] font-medium block">Hora inicio
                   <input id="plan-start-hour" type="number" min="6" max="20" value="${cfg.startHour}" class="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] px-3 py-2.5 text-xs text-[#1A1F36]" />
+                </label>
+                <label class="text-[#5A6275] font-medium block">Bloque estudio
+                  <select id="plan-block-hours" class="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] px-2.5 py-2.5 text-xs text-[#1A1F36]">
+                    ${[0.5, 1, 1.5, 2, 2.5].map(v => `<option value="${v}" ${(Number(cfg.blockHours) || 1.5) === v ? 'selected' : ''}>${v} h</option>`).join('')}
+                  </select>
+                </label>
+                <label class="text-[#5A6275] font-medium block">Pausa entre bloques
+                  <select id="plan-break-min" class="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] px-2.5 py-2.5 text-xs text-[#1A1F36]">
+                    ${[0, 10, 15, 20, 30].map(v => `<option value="${v}" ${(Number(cfg.breakMin) ?? 15) === v ? 'selected' : ''}>${v === 0 ? 'Sin pausa' : v + ' min'}</option>`).join('')}
+                  </select>
                 </label>
               </div>
               <div>
@@ -1622,41 +1719,75 @@ ${snippet}`
                     <input id="plan-doc-input" type="file" accept=".pdf,.doc,.docx,.word" class="hidden" />
                   </label>
                   <button type="button" data-action="open-topic-modal" class="px-3 py-1.5 rounded-xl bg-[#0061f0]/10 text-[#0061f0] text-xs font-bold">+ Tema</button>
+                  ${state.planTopics.length ? `<button type="button" data-action="clear-plan-topics" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold" title="Vaciar temas"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
                 </div>
               </div>
-              <p class="text-[11px] text-[#5A6275] leading-snug">Podés cargar temas a mano o importar un archivo <strong>.pdf</strong>, <strong>.docx</strong> o <strong>.doc</strong> para extraerlos automáticamente.</p>
+              <p class="text-[11px] text-[#5A6275] leading-snug">Cargá temas a mano o importá un <strong>.pdf</strong>, <strong>.docx</strong> o <strong>.doc</strong>. Los temas con prioridad <strong>Alta</strong> se ubican primero.</p>
               <div class="space-y-2">
-                ${state.planTopics.length === 0 ? `<p class="text-xs text-[#5A6275]">Agregá temas para armar tu plan.</p>` : state.planTopics.map(t => `
+                ${state.planTopics.length === 0 ? `<div class="rounded-xl border border-dashed border-[#E2E8F0] p-5 text-center text-xs text-[#5A6275]">Todavía no cargaste temas. Usá <strong>+ Tema</strong> o subí tu programa en PDF/Word.</div>` : state.planTopics.map(t => {
+                  const pr = t.priority || 'Media';
+                  const sub = getSub(t.subjectId);
+                  return `
                   <div class="p-3 rounded-xl bg-[#F4F6F9] border border-[#E2E8F0] flex items-center justify-between gap-2">
                     <div class="min-w-0 flex-1">
                       <p class="text-xs font-bold text-[#1A1F36] break-words">${esc(t.title)}</p>
-                      <p class="text-[11px] text-[#5A6275] mt-0.5">${esc(getSub(t.subjectId).name)} · ${t.hours} h</p>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${prioBadge(pr)}">${esc(pr)}</span>
+                        <span class="text-[11px] text-[#5A6275]">${esc(sub.name)} · ${t.hours} h</span>
+                      </div>
                     </div>
-                    <button type="button" data-action="delete-topic" data-id="${t.id}" class="p-2 text-slate-400 hover:text-rose-600 shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                  </div>
-                `).join('')}
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-action="edit-topic-modal" data-id="${t.id}" class="p-2 text-slate-500 hover:text-[#0061f0]" title="Editar"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                      <button type="button" data-action="delete-topic" data-id="${t.id}" class="p-2 text-slate-400 hover:text-rose-600" title="Eliminar"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  </div>`;
+                }).join('')}
               </div>
               <div class="flex flex-col sm:flex-row gap-2 pt-1">
                 <button type="button" data-action="generate-plan" class="flex-1 btn-primary text-xs font-bold py-3 rounded-xl flex items-center justify-center gap-1.5"><i data-lucide="wand-2" class="w-4 h-4"></i> Generar plan automático</button>
                 ${state.generatedPlan.length ? `<button type="button" data-action="sync-plan-to-cal" class="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center justify-center gap-1.5"><i data-lucide="calendar-plus" class="w-4 h-4"></i> Pasar al Calendario</button>` : ''}
+                ${state.generatedPlan.length ? `<button type="button" data-action="clear-generated-plan" class="px-3 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Limpiar</button>` : ''}
               </div>
             </div>
 
             ${state.generatedPlan.length ? `
+              <div class="bg-white rounded-2xl border border-[#E2E8F0] p-3.5 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-[#1A1F36]">Avance del plan</span>
+                  <span class="font-bold text-[#0061f0]">${doneStudyBlocks}/${totalStudyBlocks} bloques (${planPct}%)</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-[#F4F6F9] overflow-hidden"><div class="h-full bg-[#0061f0] rounded-full transition-all" style="width:${planPct}%"></div></div>
+              </div>
               <div class="space-y-3">
-                ${state.generatedPlan.map(day => `
+                ${state.generatedPlan.map((day, dIdx) => `
                   <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                       <h3 class="text-xs font-extrabold text-[#0047b3] truncate">${esc(day.dayLabel)}</h3>
-                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${day.isFree ? 'bg-slate-100 text-slate-600' : 'bg-[#0061f0]/10 text-[#0061f0]'}">${day.isFree ? 'Libre' : 'Estudio'}</span>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${!day.isFree && day.hoursPlanned ? `<span class="text-[10px] font-semibold text-[#5A6275]">${day.hoursPlanned} h</span>` : ''}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${day.isFree ? 'bg-slate-100 text-slate-600' : 'bg-[#0061f0]/10 text-[#0061f0]'}">${day.isFree ? 'Libre' : 'Estudio'}</span>
+                      </div>
                     </div>
                     <div class="space-y-1.5">
-                      ${day.blocks.map(b => `
-                        <div class="p-2.5 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 ${b.kind === 'estudio' ? 'bg-[#0061f0]/5 border-[#0061f0]/20 text-[#1A1F36]' : b.kind === 'libre' ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}">
-                          <span class="font-semibold break-words">${esc(b.label)}</span>
-                          <span class="text-[11px] opacity-80 shrink-0 font-medium">${esc(b.time)}</span>
-                        </div>
-                      `).join('')}
+                      ${day.blocks.map((b, bIdx) => {
+                        if (b.kind === 'estudio') {
+                          const sub = getSub(b.subjectId);
+                          return `
+                          <button type="button" data-action="toggle-plan-block" data-didx="${dIdx}" data-bidx="${bIdx}" class="w-full text-left p-2.5 rounded-xl border text-xs flex items-center gap-2.5 transition-colors ${b.done ? 'bg-emerald-50/70 border-emerald-200 opacity-80' : 'bg-[#0061f0]/5 border-[#0061f0]/20 text-[#1A1F36]'}">
+                            <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 ${b.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-[#0061f0]/50 bg-white'}">${b.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}</span>
+                            <div class="min-w-0 flex-1">
+                              <p class="font-semibold break-words ${b.done ? 'line-through text-[#5A6275]' : ''}">${esc(b.label)}</p>
+                              <p class="text-[10px] text-[#5A6275] mt-0.5">${esc(sub.name)}${b.priority ? ' · ' + esc(b.priority) : ''}</p>
+                            </div>
+                            <span class="text-[11px] opacity-80 shrink-0 font-medium">${esc(b.time)}</span>
+                          </button>`;
+                        }
+                        return `
+                          <div class="p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${b.kind === 'libre' ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}">
+                            <span class="font-semibold break-words">${esc(b.label)}</span>
+                            <span class="text-[11px] opacity-80 shrink-0 font-medium">${esc(b.time)}</span>
+                          </div>`;
+                      }).join('')}
                     </div>
                   </div>
                 `).join('')}
@@ -1854,7 +1985,16 @@ ${snippet}`
               }).join('')}
             </div>
 
-            ${activeSub ? `
+            ${!activeSub ? `
+              <div class="bg-white rounded-2xl border border-dashed border-[#E2E8F0] p-8 text-center space-y-3">
+                <i data-lucide="layers" class="w-9 h-9 text-[#0061f0]/70 mx-auto"></i>
+                <div>
+                  <p class="text-sm font-bold text-[#1A1F36]">Empezá sin carpetas</p>
+                  <p class="text-xs text-[#5A6275] mt-1">Creá tu primera materia cuando quieras subir un PDF o armar flashcards.</p>
+                </div>
+                <button type="button" data-action="open-deck-subject-modal" class="btn-primary text-xs font-bold px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><i data-lucide="folder-plus" class="w-4 h-4"></i> Crear primera materia</button>
+              </div>
+            ` : `
               <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
                   <div class="flex items-center gap-2 min-w-0">
@@ -1941,7 +2081,7 @@ ${snippet}`
                   <button type="button" data-action="rate-card" data-id="${card.id}" data-rating="facil" class="py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">Fácil</button>
                 </div>
               `}
-            ` : ''}
+            `}
           </div>
         `;
       }
@@ -1998,7 +2138,7 @@ ${snippet}`
             id: uid('pdf'),
             name: file.name,
             size: file.size,
-            folderId: state.activeFileFolder || (state.fileFolders[0] && state.fileFolders[0].id) || 'ff_pediat',
+            folderId: state.activeFileFolder || (state.fileFolders[0] && state.fileFolders[0].id) || '',
             deckSubjectId: subjectId,
             addedAt: new Date().toLocaleDateString('es-AR'),
             dataBuf: buf
@@ -2326,7 +2466,8 @@ ${context}`
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
               <select id="topics-subject-select" class="sm:w-48 rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] px-3 py-2.5 text-xs font-semibold text-[#1A1F36]">
-                ${state.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
+                <option value="gen" ${(state.activeTopicsSubject || 'gen') === 'gen' ? 'selected' : ''}>General</option>
+                ${state.subjects.map(s => `<option value="${s.id}" ${state.activeTopicsSubject === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
               </select>
               <label class="flex-1 btn-primary text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer">
                 <i data-lucide="file-up" class="w-4 h-4"></i> Subir PDF y analizar frecuencia
@@ -2541,7 +2682,16 @@ ${context}`
                 `).join('')}
               </div>
             `}
-          ` : ''}
+          ` : `
+            <div class="bg-white rounded-2xl border border-dashed border-[#E2E8F0] p-8 text-center space-y-3">
+              <i data-lucide="images" class="w-9 h-9 text-[#0061f0]/70 mx-auto"></i>
+              <div>
+                <p class="text-sm font-bold text-[#1A1F36]">No hay carpetas en Galería</p>
+                <p class="text-xs text-[#5A6275] mt-1">Arrancá limpio y creá carpetas solo para las materias que necesites.</p>
+              </div>
+              <button type="button" data-action="open-folder-modal" data-kind="gallery" class="btn-primary text-xs font-bold px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><i data-lucide="folder-plus" class="w-4 h-4"></i> Crear carpeta</button>
+            </div>
+          `}
         `;
       }
 
@@ -2647,7 +2797,16 @@ ${context}`
                 </div>
               `}
             </div>
-          ` : ''}
+          ` : `
+            <div class="bg-white rounded-2xl border border-dashed border-[#E2E8F0] p-8 text-center space-y-3">
+              <i data-lucide="folder-open" class="w-9 h-9 text-[#0061f0]/70 mx-auto"></i>
+              <div>
+                <p class="text-sm font-bold text-[#1A1F36]">No hay carpetas en Archivos</p>
+                <p class="text-xs text-[#5A6275] mt-1">Empezá de cero creando una carpeta para tus PDFs y enlaces de Drive.</p>
+              </div>
+              <button type="button" data-action="open-folder-modal" data-kind="files" class="btn-primary text-xs font-bold px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><i data-lucide="folder-plus" class="w-4 h-4"></i> Crear carpeta</button>
+            </div>
+          `}
         `;
       }
 
@@ -2738,6 +2897,22 @@ ${context}`
                 <i data-lucide="${state.darkMode ? 'sun' : 'moon'}" class="w-4 h-4"></i>
                 ${state.darkMode ? 'Oscuro activo' : 'Activar oscuro'}
               </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-3 sm:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold">Barra inferior en celular</h3>
+                  <p class="text-[11px] text-[#5A6275] mt-0.5">Elegí hasta 4 accesos rápidos para mostrar junto al botón <strong>Más</strong> (${(state.bottomNavTabs || []).length}/4).</p>
+                </div>
+                <button type="button" data-action="reset-bottom-nav" class="px-3 py-1.5 rounded-xl bg-[#F4F6F9] border border-[#E2E8F0] text-[11px] font-semibold text-[#5A6275]">Restablecer</button>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${NAV_ITEMS.map(item => {
+                  const selected = (state.bottomNavTabs || []).includes(item.id);
+                  return `<button type="button" data-action="toggle-bottom-nav-tab" data-tab="${item.id}" class="px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors ${selected ? 'bg-[#0061f0] text-white border-[#0061f0]' : 'bg-[#F4F6F9] text-[#1A1F36] border-[#E2E8F0]'}"><i data-lucide="${item.icon}" class="w-3.5 h-3.5"></i>${item.label}</button>`;
+                }).join('')}
+              </div>
             </div>
 
             <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-3 sm:col-span-2">
@@ -2861,10 +3036,13 @@ ${context}`
           if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (err) {} }
         });
 
-        bind('plan-start', 'change', e => { state.planConfig.startDate = e.target.value; saveState(); });
-        bind('plan-end', 'change', e => { state.planConfig.endDate = e.target.value; saveState(); });
-        bind('plan-hours', 'change', e => { state.planConfig.hoursPerDay = parseFloat(e.target.value) || 4; saveState(); });
+        bind('plan-start', 'change', e => { state.planConfig.startDate = e.target.value; saveState(); render(); });
+        bind('plan-end', 'change', e => { state.planConfig.endDate = e.target.value; saveState(); render(); });
+        bind('plan-hours', 'change', e => { state.planConfig.hoursPerDay = parseFloat(e.target.value) || 4; saveState(); render(); });
         bind('plan-start-hour', 'change', e => { state.planConfig.startHour = parseInt(e.target.value, 10) || 9; saveState(); });
+        bind('plan-block-hours', 'change', e => { state.planConfig.blockHours = parseFloat(e.target.value) || 1.5; saveState(); });
+        bind('plan-break-min', 'change', e => { state.planConfig.breakMin = parseInt(e.target.value, 10) || 0; saveState(); });
+        bind('topics-subject-select', 'change', e => { state.activeTopicsSubject = e.target.value || 'gen'; saveState(); });
 
         document.querySelectorAll('[data-alarm-sub]').forEach(sel => sel.addEventListener('change', e => {
           const sub = state.subjects.find(s => s.id === sel.dataset.alarmSub);
@@ -2999,7 +3177,8 @@ ${context}`
       function closeModal() { document.getElementById('modal-root').classList.add('hidden'); }
 
       function openMoreSheet() {
-        const extra = NAV_ITEMS.filter(n => !['inicio', 'calendario', 'horarios', 'galeria'].includes(n.id));
+        const pinnedIds = (Array.isArray(state.bottomNavTabs) && state.bottomNavTabs.length) ? state.bottomNavTabs : ['inicio', 'calendario', 'horarios', 'galeria'];
+        const extra = NAV_ITEMS.filter(n => !pinnedIds.includes(n.id));
         openModal(`
           <div class="flex items-center justify-between mb-3"><h3 class="text-base font-bold">Más secciones</h3><button type="button" data-action="close-modal" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button></div>
           <div class="grid grid-cols-3 gap-2">
@@ -3020,7 +3199,7 @@ ${context}`
             </div>
             <div class="grid grid-cols-2 gap-2">
               <select name="category" class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2">${['Parcial', 'ERA', 'Final', 'Recup', 'TP', 'Clase', 'Estudio', 'Personal'].map(c => `<option ${ev.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
-              <select name="subjectId" class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2">${state.subjects.map(s => `<option value="${s.id}" ${ev.subjectId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+              <select name="subjectId" class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2"><option value="gen" ${!ev.subjectId || ev.subjectId === 'gen' ? 'selected' : ''}>General</option>${state.subjects.map(s => `<option value="${s.id}" ${ev.subjectId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
             </div>
             <button type="submit" class="w-full btn-primary font-bold py-2.5 rounded-xl">${existing ? 'Guardar cambios' : 'Agregar al calendario'}</button>
           </form>
@@ -3057,7 +3236,7 @@ ${context}`
         openModal(`
           <div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold">${title}</h3><button type="button" data-action="close-modal" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button></div>
           <form id="folder-form" class="space-y-3 text-xs">
-            <input name="name" required value="${esc(curName)}" placeholder="Nombre (ej. Pediatría)" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2" />
+            <input name="name" required value="${esc(curName)}" placeholder="Nombre de la carpeta" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2" />
             <select name="color" class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2">
               ${FOLDER_COLORS.map(c => `<option value="${c.value}" ${curColor === c.value ? 'selected' : ''}>${c.label}</option>`).join('')}
             </select>
@@ -3122,8 +3301,7 @@ ${context}`
         if (!el) return;
         const a = el.dataset.action;
 
-        if (a === 'set-device') { state.deviceMode = el.dataset.mode; saveState(); renderChrome(); if (window.lucide) window.lucide.createIcons(); }
-        else if (a === 'go-tab') { state.activeTab = el.dataset.tab; closeModal(); saveState(); render(); }
+        if (a === 'go-tab') { state.activeTab = el.dataset.tab; closeModal(); saveState(); render(); }
         else if (a === 'open-more-sheet') openMoreSheet();
         else if (a === 'close-modal') closeModal();
         // Calendario
@@ -3182,10 +3360,57 @@ ${context}`
         // Plan
         else if (a === 'toggle-free-day') { const d = parseInt(el.dataset.day, 10); state.planConfig.freeDays = state.planConfig.freeDays.includes(d) ? state.planConfig.freeDays.filter(x => x !== d) : [...state.planConfig.freeDays, d]; saveState(); render(); }
         else if (a === 'toggle-plan-act') { state.planConfig.activities[el.dataset.key] = !state.planConfig.activities[el.dataset.key]; saveState(); render(); }
-        else if (a === 'open-topic-modal') {
-          openModal(`<div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold">Nuevo tema</h3><button type="button" data-action="close-modal" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button></div>
-            <form id="top-form" class="space-y-2.5 text-xs"><input name="title" required placeholder="Tema a estudiar" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2" /><div class="grid grid-cols-2 gap-2"><select name="subjectId" class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2">${state.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><input name="hours" type="number" step="0.5" min="0.5" value="2" class="rounded-xl border border-[#E2E8F0] px-3 py-2" /></div><button type="submit" class="w-full btn-primary font-bold py-2.5 rounded-xl">Agregar</button></form>`);
-          document.getElementById('top-form').addEventListener('submit', ev => { ev.preventDefault(); const fd = new FormData(ev.target); state.planTopics.push({ id: 'pt_' + Date.now(), title: String(fd.get('title')).trim(), subjectId: String(fd.get('subjectId')), hours: parseFloat(fd.get('hours')) || 2 }); saveState(); closeModal(); render(); });
+        else if (a === 'open-topic-modal' || a === 'edit-topic-modal') {
+          const editing = a === 'edit-topic-modal' ? state.planTopics.find(x => x.id === el.dataset.id) : null;
+          const curSub = editing ? (editing.subjectId || 'gen') : (state.activePlanSubject || 'gen');
+          const curPrio = editing ? (editing.priority || 'Media') : 'Media';
+          openModal(`<div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold">${editing ? 'Editar tema' : 'Nuevo tema'}</h3><button type="button" data-action="close-modal" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+            <form id="top-form" class="space-y-2.5 text-xs">
+              <input name="title" required value="${editing ? esc(editing.title) : ''}" placeholder="Tema a estudiar" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2.5" />
+              <div class="grid grid-cols-3 gap-2">
+                <select name="subjectId" class="col-span-2 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-2.5">
+                  <option value="gen" ${curSub === 'gen' ? 'selected' : ''}>General</option>
+                  ${state.subjects.map(s => `<option value="${s.id}" ${curSub === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+                </select>
+                <input name="hours" type="number" step="0.5" min="0.5" value="${editing ? editing.hours : 2}" class="rounded-xl border border-[#E2E8F0] px-2.5 py-2.5" placeholder="Horas" />
+              </div>
+              <select name="priority" class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5">
+                ${['Alta', 'Media', 'Baja'].map(p => `<option value="${p}" ${curPrio === p ? 'selected' : ''}>Prioridad ${p}</option>`).join('')}
+              </select>
+              <button type="submit" class="w-full btn-primary font-bold py-2.5 rounded-xl">${editing ? 'Guardar cambios' : 'Agregar'}</button>
+            </form>`);
+          document.getElementById('top-form').addEventListener('submit', ev => {
+            ev.preventDefault();
+            const fd = new FormData(ev.target);
+            const sid = String(fd.get('subjectId') || 'gen');
+            state.activePlanSubject = sid;
+            const payload = {
+              id: editing ? editing.id : uid('pt'),
+              title: String(fd.get('title')).trim(),
+              subjectId: sid,
+              hours: Math.max(0.5, parseFloat(fd.get('hours')) || 2),
+              priority: String(fd.get('priority') || 'Media')
+            };
+            if (editing) Object.assign(editing, payload);
+            else state.planTopics.push(payload);
+            saveState(); closeModal(); render();
+            showToast(editing ? 'Tema actualizado' : 'Tema agregado');
+          });
+        }
+        else if (a === 'clear-plan-topics') {
+          state.planTopics = [];
+          state.generatedPlan = [];
+          saveState(); render(); showToast('Temas eliminados');
+        }
+        else if (a === 'clear-generated-plan') {
+          state.generatedPlan = [];
+          saveState(); render(); showToast('Plan generado limpiado');
+        }
+        else if (a === 'toggle-plan-block') {
+          const dIdx = parseInt(el.dataset.didx, 10);
+          const bIdx = parseInt(el.dataset.bidx, 10);
+          const blk = state.generatedPlan[dIdx] && state.generatedPlan[dIdx].blocks[bIdx];
+          if (blk) { blk.done = !blk.done; saveState(); render(); }
         }
         else if (a === 'delete-topic') { state.planTopics = state.planTopics.filter(t => t.id !== el.dataset.id); saveState(); render(); }
         else if (a === 'generate-plan') buildStudyPlan();
@@ -3209,7 +3434,7 @@ ${context}`
         else if (a === 'delete-task') { state.tasks = state.tasks.filter(x => x.id !== el.dataset.id); saveState(); render(); }
         else if (a === 'open-task-modal') {
           openModal(`<div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold">Nueva tarea</h3><button type="button" data-action="close-modal" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button></div>
-            <form id="tk-form" class="space-y-2.5 text-xs"><input name="title" required placeholder="Descripción" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2" /><div class="grid grid-cols-2 gap-2"><select name="subjectId" class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2">${state.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><input name="due" type="date" value="${isoDayOffset(0)}" class="rounded-xl border border-[#E2E8F0] px-3 py-2" /></div><button type="submit" class="w-full btn-primary font-bold py-2.5 rounded-xl">Agregar</button></form>`);
+            <form id="tk-form" class="space-y-2.5 text-xs"><input name="title" required placeholder="Descripción" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2" /><div class="grid grid-cols-2 gap-2"><select name="subjectId" class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2"><option value="gen">General</option>${state.subjects.map(s => `<option value="${s.id}" ${state.activeTasksSubject === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select><input name="due" type="date" value="${isoDayOffset(0)}" class="rounded-xl border border-[#E2E8F0] px-3 py-2" /></div><button type="submit" class="w-full btn-primary font-bold py-2.5 rounded-xl">Agregar</button></form>`);
           document.getElementById('tk-form').addEventListener('submit', ev => { ev.preventDefault(); const fd = new FormData(ev.target); state.tasks.unshift({ id: 't_' + Date.now(), title: String(fd.get('title')).trim(), subjectId: String(fd.get('subjectId')), priority: 'Media', due: String(fd.get('due')), done: false }); saveState(); closeModal(); render(); });
         }
         else if (a === 'set-pomo-mode') { stopTimer(); state.pomo.mode = el.dataset.mode; state.pomo.secondsLeft = pomoTotal(); saveState(); render(); }
@@ -3273,11 +3498,10 @@ ${context}`
           });
         }
         else if (a === 'delete-deck-subject') {
-          if (state.subjects.length <= 1) { showToast('Dejá al menos una materia.'); return; }
           const sid = el.dataset.id;
           state.subjects = state.subjects.filter(s => s.id !== sid);
           state.flashcards = state.flashcards.filter(c => c.subjectId !== sid);
-          state.deckSubject = state.subjects[0].id;
+          state.deckSubject = state.subjects[0]?.id || '';
           state.cardIndex = 0;
           saveState(); render(); showToast('Materia y sus flashcards eliminadas');
         }
@@ -3360,7 +3584,7 @@ ${context}`
         // Notas
         else if (a === 'open-note-modal') {
           openModal(`<div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold">Nuevo apunte</h3><button type="button" data-action="close-modal" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button></div>
-            <form id="nt-form" class="space-y-2.5 text-xs"><select name="subjectId" class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2">${state.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><input name="title" required placeholder="Título" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2" /><textarea name="body" rows="3" required placeholder="Contenido..." class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"></textarea><button type="submit" class="w-full btn-primary font-bold py-2.5 rounded-xl">Guardar</button></form>`);
+            <form id="nt-form" class="space-y-2.5 text-xs"><select name="subjectId" class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2"><option value="gen">General</option>${state.subjects.map(s => `<option value="${s.id}" ${state.activeNotesSubject === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select><input name="title" required placeholder="Título" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2" /><textarea name="body" rows="3" required placeholder="Contenido..." class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"></textarea><button type="submit" class="w-full btn-primary font-bold py-2.5 rounded-xl">Guardar</button></form>`);
           document.getElementById('nt-form').addEventListener('submit', ev => { ev.preventDefault(); const fd = new FormData(ev.target); state.notes.unshift({ id: 'n_' + Date.now(), subjectId: String(fd.get('subjectId')), title: String(fd.get('title')).trim(), body: String(fd.get('body')).trim(), updatedAt: 'Hoy' }); saveState(); closeModal(); render(); });
         }
         else if (a === 'delete-note') { state.notes = state.notes.filter(n => n.id !== el.dataset.id); saveState(); render(); }
@@ -3468,6 +3692,23 @@ ${context}`
           } else {
             showToast('Ese tema ya está en tu Plan');
           }
+        }
+        else if (a === 'toggle-bottom-nav-tab') {
+          const tid = el.dataset.tab;
+          const cur = Array.isArray(state.bottomNavTabs) ? [...state.bottomNavTabs] : ['inicio', 'calendario', 'horarios', 'galeria'];
+          if (cur.includes(tid)) {
+            if (cur.length <= 1) { showToast('Dejá al menos 1 acceso en la barra inferior.'); return; }
+            state.bottomNavTabs = cur.filter(x => x !== tid);
+          } else {
+            if (cur.length >= 4) { showToast('Máximo 4 accesos en la barra inferior (el 5° es "Más").'); return; }
+            cur.push(tid);
+            state.bottomNavTabs = cur;
+          }
+          saveState(); render();
+        }
+        else if (a === 'reset-bottom-nav') {
+          state.bottomNavTabs = ['inicio', 'calendario', 'horarios', 'galeria'];
+          saveState(); render(); showToast('Barra inferior restablecida');
         }
         else if (a === 'export-pdf-print') { window.print(); }
       });
@@ -3620,6 +3861,34 @@ ${context}`
         db = firebase.firestore();
         db.enablePersistence().catch(() => {});
         firebase.auth().onAuthStateChanged(u => { user = u; listen(); });
+      }
+
+      // Centrar cualquier cuadro de texto en el medio de la pantalla al escribir
+      function centerFocusedField(el) {
+        if (!el || !el.matches || !el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="hidden"]), textarea, select')) return;
+        document.body.classList.add('kb-open');
+        setTimeout(() => {
+          if (document.activeElement === el) {
+            try { el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' }); } catch (_) {}
+          }
+        }, 220);
+      }
+      document.addEventListener('focusin', e => centerFocusedField(e.target));
+      document.addEventListener('focusout', () => {
+        setTimeout(() => {
+          const ae = document.activeElement;
+          if (!ae || !/INPUT|TEXTAREA|SELECT/.test(ae.tagName)) document.body.classList.remove('kb-open');
+        }, 120);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+          const ae = document.activeElement;
+          if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
+            setTimeout(() => {
+              try { ae.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' }); } catch (_) {}
+            }, 80);
+          }
+        });
       }
 
       // Inicializar IndexedDB y luego renderizar
