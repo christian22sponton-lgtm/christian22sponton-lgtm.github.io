@@ -1350,29 +1350,70 @@ ${snippet}`
       ];
       const C39_FINALS = [['Medicina Interna II', '1512'], ['Medicina Legal', '0607 3108 3011'], ['Epidemiología VI', '0207 0309 0312']];
 
-      function loadC39() {
+      function loadC39(rows = C39, com = '39') {
         const iso = d => '2027-' + d.slice(2) + '-' + d.slice(0, 2);
         const colors = ['#2563eb', '#7c3aed', '#0d9488', '#db2777', '#d97706', '#4f46e5', '#dc2626', '#16a34a'];
         const subjects = [], slots = [], events = [], idOf = {};
         const ev = (title, date, category, subjectId) => events.push({ id: 'c39_e' + events.length, title, date, time: '09:00', category, subjectId, source: 'c39' });
-        C39.forEach((row, i) => {
+        rows.forEach((row, i) => {
           const [name, a, b, classes] = row.split('|'), id = 'c39_' + i;
           idOf[name] = id;
-          subjects.push({ id, name, color: colors[i % colors.length], room: 'Com. 39', alarmMin: 0 });
+          subjects.push({ id, name, color: colors[i % colors.length], room: 'Com. ' + com, alarmMin: 0 });
           classes.split(',').filter(Boolean).forEach((c, n) => {
             const [day, range] = c.split(' '), tipo = range.slice(-1) === 'P' ? 'Práctica' : 'Teórica';
             const [start, end] = range.slice(0, -1).split('-').map(t => (t.includes(':') ? t : t + ':00').padStart(5, '0'));
             slots.push({ id: id + '_' + n, subjectId: id, weekday: +day, start, end, tipo, from: iso(a), to: iso(b) });
           });
-          if (!/Interna|Legal|Epidem/.test(name)) { const d = parseLocalIso(iso(b)); d.setDate(d.getDate() + 5 - d.getDay()); ev(name + ': evaluación de fin de especialidad', formatLocalIso(d), 'ERA', id); }
+          if (b && /Cirug|Dermat|Emergent|Ginec|Infectolog|Neurolog|Obstetri|Oftalmo|Ortoped|Otorrino|Pediatr|Urolog/i.test(name)) { const d = parseLocalIso(iso(b)); d.setDate(d.getDate() + 5 - d.getDay()); ev(name + ': evaluación de fin de especialidad', formatLocalIso(d), 'ERA', id); }
         });
-        C39_EX.forEach(r => { const [m, t, d] = r.split('|'); ev(m + ': ' + t, iso(d), /Recup/.test(t) ? 'Recup' : 'ERA', idOf[m]); });
-        C39_FINALS.forEach(([m, l]) => l.split(' ').forEach(d => ev('Final ' + m, iso(d), 'Final', idOf[m])));
+        const dayFor = (id, d) => {
+          const sl = slots.find(x => x.subjectId === id && x.tipo === 'Teórica') || slots.find(x => x.subjectId === id);
+          if (!sl) return iso(d);
+          const x = parseLocalIso(iso(d)); x.setDate(x.getDate() + sl.weekday - x.getDay()); return formatLocalIso(x);
+        };
+        C39_EX.forEach(r => { const [m, t, d] = r.split('|'); if (idOf[m]) ev(m + ': ' + t, com === '39' ? iso(d) : dayFor(idOf[m], d), /Recup/.test(t) ? 'Recup' : 'ERA', idOf[m]); });
+        C39_FINALS.forEach(([m, l]) => idOf[m] && l.split(' ').forEach(d => ev('Final ' + m, iso(d), 'Final', idOf[m])));
         const old = x => String(x.id).startsWith('c39_');
         state.subjects = state.subjects.filter(x => !old(x)).concat(subjects);
         state.slots = state.slots.filter(x => !old(x)).concat(slots);
         state.calendarEvents = state.calendarEvents.filter(x => !old(x) && !String(x.id).endsWith('_6') && !/pdf/i.test(x.source || '')).concat(events);
       }
+
+      // Lee el texto del PDF "Consulta de Horarios" y arma las filas de la cursada
+      function parseHorarios(text) {
+        const re = /[A-ZÑ0-9]+-\d\s*-\s*(.+?)\s*Comisi[oó]n:\s*(\d+)\s*\(\s*(\d\d)\/(\d\d)\/\d{4}\s*-\s*(\d\d)\/(\d\d)\/\d{4}\s*\)\s*(Te[oó]rica|Pr[aá]ctica)\s*(?:(Lunes|Martes|Mi[eé]rcoles|Jueves|Viernes|S[aá]bado)\s*(\d\d:\d\d)\s*a\s*(\d\d:\d\d))?/gi;
+        const names = { cirug: 'Cirugía', dermat: 'Dermatología', emergent: 'Emergentología', epidem: 'Epidemiología VI', ginec: 'Ginecología', infectolog: 'Infectología', interna: 'Medicina Interna II', legal: 'Medicina Legal', neurolog: 'Neurología', obstetri: 'Obstetricia', oftalmo: 'Oftalmología', ortoped: 'Ortopedia y Traumatología', otorrino: 'Otorrinolaringología', pediatr: 'Pediatría', urolog: 'Urología' };
+        const found = new Map(); let com = '';
+        for (const m of text.replace(/\s+/g, ' ').matchAll(re)) {
+          const [, raw, c, d1, m1, d2, m2, tipo, day, start, end] = m;
+          com = c;
+          const key = Object.keys(names).find(k => raw.toLowerCase().includes(k)), name = key ? names[key] : raw;
+          if (!found.has(name)) found.set(name, { a: d1 + m1, b: d2 + m2, list: [] });
+          if (day) found.get(name).list.push(`${['lu', 'ma', 'mi', 'ju', 'vi', 'sá'].indexOf(day.slice(0, 2).toLowerCase().replace('sa', 'sá')) + 1} ${start}-${end}${/^P/i.test(tipo) ? 'P' : 'T'}`);
+        }
+        return { com, rows: [...found].map(([n, x]) => `${n}|${x.a}|${x.b}|${x.list.join(',')}`) };
+      }
+      document.addEventListener('change', async e => {
+        if (e.target.id !== 'x-com' || !e.target.files[0]) return;
+        try {
+          const pdf = await pdfjsLib.getDocument({ data: await e.target.files[0].arrayBuffer() }).promise;
+          let text = '';
+          for (let i = 1; i <= pdf.numPages; i++) text += ' ' + (await (await pdf.getPage(i)).getTextContent()).items.map(x => x.str).join(' ');
+          const { com, rows } = parseHorarios(text);
+          if (!rows.length) return showToast('No pude leer ese PDF. Usá el de “Consulta de Horarios”.');
+          loadC39(rows, com); state.scheduleTab = 'semanal'; schedRef = ''; saveState(); render();
+          showToast(`Comisión ${com}: ${rows.length} materias cargadas. Revisalas.`);
+        } catch (err) { showToast('No se pudo abrir el PDF: ' + err.message); }
+      });
+
+      // ERAs y finales agrupados por materia
+      let bySubject = false;
+      function examsBySubject() {
+        const list = state.calendarEvents.filter(e => e.source === 'c39').sort((a, b) => a.date.localeCompare(b.date));
+        if (!list.length) return '<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 text-xs">Primero cargá tu cursada en Horarios.</div>';
+        return state.subjects.filter(sub => list.some(e => e.subjectId === sub.id)).map(sub => `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4"><h3 class="text-sm font-bold">${esc(sub.name)}</h3>${list.filter(e => e.subjectId === sub.id).map(e => `<p class="flex justify-between gap-3 text-xs py-1"><span>${esc(e.title.replace(sub.name + ': ', ''))}</span><b class="shrink-0">${e.date.split('-').reverse().join('/')}</b></p>`).join('')}</div>`).join('');
+      }
+      document.addEventListener('click', e => { const b = e.target.closest('[data-exams]'); if (b) { bySubject = b.dataset.exams === 'materia'; render(); } });
 
       function refDate() {
         const today = isoDayOffset(0);
@@ -1389,6 +1430,8 @@ ${snippet}`
 
       function schedExtras() {
         return `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-3 mb-3 space-y-2"><button type="button" id="x-c39" class="btn-primary w-full rounded-xl py-3 text-sm font-bold">Cargar mi cursada (Comisión 39)</button>
+          <label class="block w-full rounded-xl border border-[#E2E8F0] py-3 text-center text-sm font-semibold cursor-pointer">Cargar otra comisión (PDF)<input type="file" id="x-com" accept="application/pdf,.pdf" class="hidden"></label>
+          <p class="text-[11px] text-[#5A6275]">Subí el PDF “Consulta de Horarios” de Barceló. Reemplaza la cursada cargada. Las ERAs se calculan solo para 6° año, con el calendario 2027.</p>
           ${state.scheduleTab === 'semanal' ? `<label class="block text-xs font-bold">Ver la semana del <input type="date" id="x-week" value="${refDate()}" class="ml-2 rounded-lg border border-[#E2E8F0] px-2 py-1"></label>` : ''}</div>`;
       }
       document.addEventListener('change', e => { if (e.target.id === 'x-week') { schedRef = e.target.value; render(); } });
@@ -1724,12 +1767,7 @@ ${snippet}`
               <button type="button" data-action="set-sched-tab" data-tab="semanal" class="px-3.5 py-1.5 rounded-lg text-xs font-bold ${state.scheduleTab === 'semanal' ? 'bg-[#0061f0] text-white' : 'text-[#5A6275]'}">Semanal</button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              ${state.scheduleTab === 'semanal' ? `
-                <div class="inline-flex bg-white p-1 rounded-xl border border-[#E2E8F0]">
-                  <button type="button" data-action="set-sched-view" data-mode="cuadricula" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 ${state.scheduleViewMode === 'cuadricula' ? 'bg-[#1A1F36] text-white' : 'text-[#5A6275]'}"><i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> Cuadrícula</button>
-                  <button type="button" data-action="set-sched-view" data-mode="lista" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 ${state.scheduleViewMode === 'lista' ? 'bg-[#1A1F36] text-white' : 'text-[#5A6275]'}"><i data-lucide="list" class="w-3.5 h-3.5"></i> Lista</button>
-                </div>
-              ` : ''}
+              
               <button type="button" data-action="open-class-modal" class="btn-primary text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Clase</button>
             </div>
           </div>
@@ -1744,7 +1782,7 @@ ${snippet}`
                 return `
                   <div class="p-3.5 rounded-2xl bg-[#F4F6F9] border-l-4 flex items-center justify-between gap-2" style="border-left-color:${esc(sub.color)}">
                     <div class="min-w-0">
-                      <p class="text-sm font-bold truncate">${esc(sub.name)}</p>
+                      <p class="text-sm font-bold leading-snug break-words">${esc(sub.name)}</p>
                       <p class="text-xs text-[#5A6275]">${slot.start}–${slot.end} · ${slot.tipo ? slot.tipo + ' · ' : ''}${esc(sub.room)}</p>
                     </div>
                     <select data-alarm-sub="${sub.id}" class="text-xs rounded-lg border border-[#E2E8F0] bg-white px-2 py-1.5 shrink-0">
@@ -1756,30 +1794,11 @@ ${snippet}`
             </div>`;
         }
 
-        if (state.scheduleViewMode === 'cuadricula') {
-          const hours = []; for (let h = 7; h <= 22; h++) hours.push(h);
-          return `${subBar}
-            <div class="bg-white rounded-2xl border border-[#E2E8F0] overflow-x-auto">
-              <table class="w-full min-w-[640px] border-collapse text-xs">
-                <thead><tr class="bg-[#F4F6F9] text-[#0047b3]"><th class="p-2 border-b border-r border-[#E2E8F0] w-14 text-left">Hora</th>${DAYS.map(d => `<th class="p-2 border-b border-r border-[#E2E8F0] last:border-r-0 font-bold text-center">${d}</th>`).join('')}</tr></thead>
-                <tbody>
-                  ${hours.map(h => `<tr><td class="p-1.5 border-b border-r border-[#E2E8F0] text-[10px] font-semibold text-[#5A6275] bg-[#F4F6F9]/40">${String(h).padStart(2, '0')}:00</td>
-                    ${DAYS.map((_, di) => {
-                      const weekday = di + 1;
-                      const match = weekSlots().filter(s => { const sh = parseInt(s.start.split(':')[0], 10); const eh = parseInt(s.end.split(':')[0], 10); return s.weekday === weekday && h >= sh && h < eh; });
-                      return `<td class="p-1 border-b border-r border-[#E2E8F0] last:border-r-0 h-10 align-top">${match.map(s => { const sub = getSub(s.subjectId); const isStart = h === parseInt(s.start.split(':')[0], 10); return `<div class="rounded px-1.5 py-0.5 text-white text-[10px] font-semibold flex items-center justify-between gap-1" style="background:${esc(sub.color)}"><span class="truncate">${isStart ? esc(sub.name) : '·'}</span>${isStart ? `<button type="button" data-action="delete-slot" data-id="${s.id}" class="text-white/80"><i data-lucide="x" class="w-3 h-3"></i></button>` : ''}</div>`; }).join('')}</td>`;
-                    }).join('')}
-                  </tr>`).join('')}
-                </tbody>
-              </table>
-            </div>`;
-        }
-
         return `${subBar}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${DAYS.map((day, idx) => {
               const items = weekSlots().filter(s => s.weekday === idx + 1).sort((a, b) => a.start.localeCompare(b.start));
-              return `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-2"><h3 class="text-sm font-bold text-[#0047b3]">${day}</h3>${items.length === 0 ? `<p class="text-xs text-[#5A6275]">Sin clases</p>` : items.map(slot => { const sub = getSub(slot.subjectId); return `<div class="p-3 rounded-xl bg-[#F4F6F9] border-l-4 flex items-center justify-between gap-2" style="border-left-color:${esc(sub.color)}"><div class="min-w-0"><p class="text-sm font-bold truncate">${esc(sub.name)}</p><p class="text-xs text-[#5A6275]">${slot.start}–${slot.end} · ${esc(sub.room)}</p></div><button type="button" data-action="delete-slot" data-id="${slot.id}" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`; }).join('')}</div>`;
+              return `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-2"><h3 class="text-sm font-bold text-[#0047b3]">${day}</h3>${items.length === 0 ? `<p class="text-xs text-[#5A6275]">Sin clases</p>` : items.map(slot => { const sub = getSub(slot.subjectId); return `<div class="p-3 rounded-xl bg-[#F4F6F9] border-l-4 flex items-start gap-3" style="border-left-color:${esc(sub.color)}"><div class="text-xs font-bold shrink-0 w-11">${slot.start}<br><span class="font-normal text-[#5A6275]">${slot.end}</span></div><div class="min-w-0 flex-1"><p class="text-sm font-bold leading-snug break-words">${esc(sub.name)}</p><p class="text-xs text-[#5A6275]">${slot.tipo ? slot.tipo + ' · ' : ''}${esc(sub.room)}</p></div><button type="button" data-action="delete-slot" data-id="${slot.id}" aria-label="Eliminar clase" class="text-slate-400 p-1 shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`; }).join('')}</div>`;
             }).join('')}
           </div>`;
       }
@@ -3243,7 +3262,7 @@ ${context}`
         const c = document.getElementById('view-container');
         if (state.activeTab === 'inicio') c.innerHTML = renderInicio();
         else if (state.activeTab === 'examenes') c.innerHTML = renderExamenes();
-        else if (state.activeTab === 'cuenta') c.innerHTML = `<div class="space-y-3">${exCountdown()}</div>`;
+        else if (state.activeTab === 'cuenta') c.innerHTML = `<div class="space-y-3"><div class="grid grid-cols-2 gap-2">${[['fecha', 'Por fecha'], ['materia', 'Por materia']].map(([id, n]) => `<button type="button" data-exams="${id}" class="rounded-xl py-2 text-xs font-bold ${bySubject === (id === 'materia') ? 'btn-primary' : 'border border-[#E2E8F0]'}">${n}</button>`).join('')}</div>${bySubject ? examsBySubject() : exCountdown()}</div>`;
         else if (state.activeTab === 'calendario') c.innerHTML = '<button type="button" id="x-cal" class="btn-primary w-full rounded-xl py-3 text-sm font-bold mb-3">Cargar calendario Barceló 2027</button>' + renderCalendario();
         else if (state.activeTab === 'horarios') c.innerHTML = schedExtras() + renderHorarios();
         else if (state.activeTab === 'plan') c.innerHTML = renderPlan();
