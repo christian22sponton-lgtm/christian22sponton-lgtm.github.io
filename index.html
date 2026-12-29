@@ -207,6 +207,18 @@
   <link rel="apple-touch-icon" href="icono-180.png">
   <meta name="theme-color" content="#0061f0">
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<style>
+    html { --acc:#0061f0; --acc2:#0047b3; --soft:#e6effe; }
+    html[data-tema="violeta"] { --acc:#7c3aed; --acc2:#5b21b6; --soft:#f1eafe; }
+    html[data-tema="agua"] { --acc:#0f8f86; --acc2:#0b6b64; --soft:#dff5f2; }
+    html[data-tema="pastel"] { --acc:#5a86c5; --acc2:#40679f; --soft:#e8f0fb; }
+    html .hero { background:linear-gradient(135deg,var(--acc),var(--acc2)); }
+    html[data-tema] .btn-primary, html[data-tema] .bg-\[\#0061f0\] { background-color:var(--acc) !important; }
+    html[data-tema] .text-\[\#0061f0\], html[data-tema] .text-\[\#0047b3\] { color:var(--acc2) !important; }
+    html.dark[data-tema] .text-\[\#0061f0\], html.dark[data-tema] .text-\[\#0047b3\] { color:color-mix(in srgb,var(--acc) 45%,white) !important; }
+    html[data-tema]:not(.dark) body { background:var(--soft); }
+    html[data-tema] .bg-\[\#0061f0\]\/10, html[data-tema] .bg-\[\#0061f0\]\/15 { background-color:color-mix(in srgb,var(--acc) 18%,transparent) !important; }
+  </style>
 </head>
 <body class="antialiased">
   <div id="root-wrapper" class="min-h-screen flex flex-col">
@@ -450,16 +462,13 @@
           focusMin: 25,
           shortMin: 5,
           longMin: 15,
-          pomo: { mode: 'focus', secondsLeft: 25 * 60, running: false, subjectId: 'pediat' },
+          pomo: { mode: 'focus', secondsLeft: 25 * 60, running: false, subjectId: 'gen' },
           scheduleTab: 'hoy',
           scheduleViewMode: 'cuadricula',
           calYear: now.getFullYear(),
           calMonth: now.getMonth(),
           selectedCalDate: isoDayOffset(0),
-          calendarEvents: [
-            { id: 'ev1', title: '1er Parcial Pediatría', date: isoDayOffset(10), time: '09:00', category: 'Parcial', subjectId: 'pediat', source: 'manual' },
-            { id: 'ev2', title: 'TP Tejido Epitelial', date: isoDayOffset(4), time: '23:59', category: 'TP', subjectId: 'histo', source: 'manual' }
-          ],
+          calendarEvents: [],
           alertTones: {
             default: 'campana',
             Parcial: 'urgente',
@@ -476,11 +485,7 @@
             freeDays: [0],
             activities: { gym: true, dormir: true, descansar: true, comer: true, salir: false }
           },
-          planTopics: [
-            { id: 'pt1', subjectId: 'pediat', title: 'Crecimiento y desarrollo', hours: 3 },
-            { id: 'pt2', subjectId: 'anat', title: 'Plexo braquial e inervación', hours: 2.5 },
-            { id: 'pt3', subjectId: 'histo', title: 'Tejido epitelial y glandular', hours: 2 }
-          ],
+          planTopics: [],
           generatedPlan: [],
           taskView: 'hoy',
           hideDoneTasks: false,
@@ -498,75 +503,13 @@
           deckSearch: '',
           fileFolderDriveLinks: {},
           activePdfName: '',
-          activeTopicAnalysisId: 'ta_demo',
+          activeTopicAnalysisId: '',
           topicViewMode: 'importancia',
           topicFilterImp: 'todas',
           topicFilterProf: 'todos',
           topicFilterReviewed: 'todos',
           topicSearch: '',
-          topicAnalyses: [
-            {
-              id: 'ta_demo',
-              title: 'Ejemplo: Preguntas frecuentes Pediatría',
-              subjectId: 'pediat',
-              sourcePdf: 'ejemplo_recopilado_pediatria.pdf',
-              createdAt: 'Ejemplo',
-              topics: [
-                {
-                  name: 'Calendario Nacional de Vacunación',
-                  count: 9,
-                  importance: 'alta',
-                  professors: [{ name: 'Dra. Ledesma', count: 5 }, { name: 'Dr. Benítez', count: 4 }],
-                  emphasis: 'Esquemas del 1er año, vacunas a virus vivos atenuados y contraindicaciones.',
-                  questions: [
-                    '¿Qué vacunas corresponden a los 2, 4 y 6 meses?',
-                    'Diferencia entre vacuna triple viral y Salk en huésped inmunocomprometido.'
-                  ]
-                },
-                {
-                  name: 'Deshidratación y Plan de Hidratación Oral',
-                  count: 7,
-                  importance: 'alta',
-                  professors: [{ name: 'Dr. Benítez', count: 5 }, { name: 'Dra. Morales', count: 2 }],
-                  emphasis: 'Clasificación clínica (leve/moderada/grave) y cálculo de Plan A, B y C.',
-                  questions: [
-                    '¿Cuántos ml/kg de sales de rehidratación oral se indican en Plan B?',
-                    'Signos de alarma para pasar a hidratación endovenosa.'
-                  ]
-                },
-                {
-                  name: 'Bronquiolitis en menores de 2 años',
-                  count: 4,
-                  importance: 'media',
-                  professors: [{ name: 'Dra. Ledesma', count: 3 }, { name: 'Dra. Morales', count: 1 }],
-                  emphasis: 'Etiología principal (VSR), puntaje de Tal y criterios de internación.',
-                  questions: [
-                    '¿Qué parámetros evalúa la escala de Tal modificada?'
-                  ]
-                },
-                {
-                  name: 'Reflejos arcaicos del recién nacido',
-                  count: 3,
-                  importance: 'media',
-                  professors: [{ name: 'Dra. Ledesma', count: 3 }],
-                  emphasis: 'Edad de aparición y desaparición esperada (Moro, succión, prensión).',
-                  questions: [
-                    '¿Hasta qué mes es fisiológico el reflejo de Moro?'
-                  ]
-                },
-                {
-                  name: 'Síndrome nefrótico vs. nefrítico',
-                  count: 1,
-                  importance: 'baja',
-                  professors: [{ name: 'Dra. Morales', count: 1 }],
-                  emphasis: 'Hallazgos de laboratorio diferenciales.',
-                  questions: [
-                    'Mencione la tríada del síndrome nefrótico.'
-                  ]
-                }
-              ]
-            }
-          ],
+          topicAnalyses: [],
           // Carpetas Galería y Gestor de Archivos
           galleryFolders: [
             { id: 'gf_pediat', name: 'Pediatría', color: '#0061f0' },
@@ -578,31 +521,12 @@
             { id: 'ff_cronos', name: 'Cronogramas', color: '#10b981' }
           ],
           activeFileFolder: 'ff_pediat',
-          subjects: [
-            { id: 'pediat', name: 'Pediatría', color: '#0061f0', commission: 'Com. 39', professor: 'Dra. Ledesma', room: 'Aula 204', isVirtual: false, alarmMin: 15 },
-            { id: 'anat', name: 'Anatomía Normal', color: '#6366f1', commission: 'Com. A', professor: 'Dr. Gómez', room: 'Aula 102', isVirtual: false, alarmMin: 15 },
-            { id: 'histo', name: 'Histología', color: '#10b981', commission: 'Com. B', professor: 'Dra. Silva', room: 'Lab 2', isVirtual: false, alarmMin: 30 }
-          ],
-          slots: [
-            { id: 's1', subjectId: 'pediat', weekday: 1, start: '13:00', end: '15:00' },
-            { id: 's2', subjectId: 'anat', weekday: 3, start: '09:00', end: '11:00' },
-            { id: 's3', subjectId: 'histo', weekday: 5, start: '14:00', end: '16:00' }
-          ],
-          reminders: [
-            { id: 'r1', title: '1er Parcial Pediatría', type: 'Parcial', date: isoDayOffset(10), time: '09:00', subjectId: 'pediat', tone: 'urgente' },
-            { id: 'r2', title: 'TP Tejido Epitelial', type: 'Trabajo Práctico', date: isoDayOffset(4), time: '23:59', subjectId: 'histo', tone: 'suave' }
-          ],
-          tasks: [
-            { id: 't1', title: 'Repasar calendario de vacunación', priority: 'Alta', subjectId: 'pediat', due: isoDayOffset(0), done: false },
-            { id: 't2', title: 'Leer guía de tejido epitelial', priority: 'Media', subjectId: 'histo', due: isoDayOffset(2), done: false }
-          ],
-          flashcards: [
-            { id: 'f1', subjectId: 'pediat', front: '¿A qué edad se espera la duplicación del peso de nacimiento?', back: 'Alrededor de los 4 a 6 meses.', rating: null, reviewed: false },
-            { id: 'f2', subjectId: 'anat', front: '¿Qué huesos forman la cintura escapular?', back: 'La clavícula y la escápula.', rating: null, reviewed: false }
-          ],
-          notes: [
-            { id: 'n1', subjectId: 'pediat', title: 'Reflejos arcaicos', body: 'Moro, succión, prensión palmar y búsqueda. Evaluar simetría en el recién nacido.', updatedAt: 'Hoy' }
-          ],
+          subjects: [],
+          slots: [],
+          reminders: [],
+          tasks: [],
+          flashcards: [],
+          notes: [],
           portalLinks: [
             { id: 'sigedu', title: 'SIGEDU', subtitle: 'Extranet académica de la Fundación Barceló', url: 'https://sigedu.barcelo.edu.ar/sigedu/Extranet/index.php', builtIn: true },
             { id: 'aula', title: 'Aula Virtual', subtitle: 'Campus a Distancia (Moodle Barceló)', url: 'https://distancia.barcelo.edu.ar/login/index.php', builtIn: true },
@@ -617,6 +541,15 @@
       let state = loadUserState(localStorage.getItem(STORAGE_PREFIX + 'last') || 'estudiante_barcelo');
       if (!/^gemini-3\./.test(state.geminiModel || '')) state.geminiModel = 'gemini-3.5-flash';
       const dayKey = o => isoDayOffset(o);
+      // Quita los ejemplos ya guardados en versiones anteriores
+      function cleanExamples() {
+        const ids = { calendarEvents: ['ev1','ev2'], planTopics: ['pt1','pt2','pt3'], topicAnalyses: ['ta_demo'], slots: ['s1','s2','s3'], reminders: ['r1','r2'], tasks: ['t1','t2'], flashcards: ['f1','f2'], notes: ['n1'] };
+        Object.entries(ids).forEach(([k, list]) => state[k] = (state[k] || []).filter(x => !list.includes(x.id)));
+        const rest = JSON.stringify({ ...state, subjects: [], pomo: null });
+        state.subjects = (state.subjects || []).filter(x => !['pediat','anat','histo'].includes(x.id) || rest.includes('"' + x.id + '"'));
+        state.generatedPlan = state.planTopics.length ? state.generatedPlan : [];
+      }
+      cleanExamples();
       let pendingPdfItems = [];
       let pendingGeneratedCards = [];
       let timerHandle = null;
@@ -1085,6 +1018,10 @@ ${snippet}`
 
       function renderChrome() {
         applyTheme();
+        document.documentElement.dataset.tema = state.tema || 'azul';
+        const home = state.activeTab === 'inicio';
+        ['page-title', 'page-subtitle'].forEach(id => document.getElementById(id).parentElement.style.visibility = home ? 'hidden' : '');
+        document.getElementById('mobile-logo').style.display = home ? 'none' : '';
         applyDeviceLayout();
         const meta = NAV_ITEMS.find(n => n.id === state.activeTab) || NAV_ITEMS[0];
         document.getElementById('page-title').textContent = meta.id === 'inicio' ? 'Estudio+ Barceló' : meta.label;
@@ -1111,62 +1048,153 @@ ${snippet}`
 
       // ================= INICIO =================
       function renderInicio() {
-        const totalTasks = state.tasks.length;
-        const doneTasks = state.tasks.filter(t => t.done).length;
-        const pct = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
-        const pendingCards = state.flashcards.filter(c => !c.reviewed).length;
-        const jsDay = new Date().getDay();
-        const todaySlot = state.slots.find(s => s.weekday === jsDay) || state.slots[0];
-        const nextSub = todaySlot ? getSub(todaySlot.subjectId) : null;
-
+        const today = isoDayOffset(0), now = new Date();
+        const tasks = state.tasks.filter(t => !t.done && (!t.due || t.due <= today));
+        const seen = new Set();
+        const dates = [...state.calendarEvents, ...state.reminders].filter(e => e.date === today && !seen.has(e.title) && seen.add(e.title));
+        const box = 'bg-white rounded-2xl border border-[#E2E8F0] p-4';
+        const row = 'flex items-center gap-3 py-2 text-sm';
+        const colors = ['#2563eb', '#7c3aed', '#0d9488', '#db2777', '#d97706', '#4f46e5'];
         return `
-          <div class="rounded-2xl p-4 sm:p-5 text-white shadow-sm" style="background: linear-gradient(135deg, #0061f0 0%, #0047b3 100%);">
-            <p class="text-xs font-medium text-white/80">${todaySlot && todaySlot.weekday === jsDay ? 'Próxima clase de hoy' : 'Siguiente clase programada'}</p>
-            <h2 class="text-xl font-extrabold mt-1">${nextSub ? esc(nextSub.name) : 'Sin clases cargadas'}</h2>
-            ${todaySlot && nextSub ? `<p class="text-xs text-white/85 mt-1">${DAYS[todaySlot.weekday - 1] || 'Hoy'} · ${todaySlot.start}–${todaySlot.end} · ${esc(nextSub.room)}</p>` : ''}
-            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mt-4">
-              <button type="button" data-action="go-tab" data-tab="enfoque" class="bg-white text-[#0047b3] font-bold text-xs px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5">
-                <i data-lucide="timer" class="w-4 h-4"></i> Enfoque
-              </button>
-              <button type="button" data-action="go-tab" data-tab="plan" class="bg-white/15 border border-white/30 text-white font-semibold text-xs px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5">
-                <i data-lucide="calendar-check-2" class="w-4 h-4"></i> Plan
-              </button>
-              <button type="button" data-action="go-tab" data-tab="galeria" class="bg-white/15 border border-white/30 text-white font-semibold text-xs px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5">
-                <i data-lucide="images" class="w-4 h-4"></i> Galería (${mediaImages.length})
-              </button>
-              <button type="button" data-action="go-tab" data-tab="archivos" class="bg-white/15 border border-white/30 text-white font-semibold text-xs px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5">
-                <i data-lucide="folder-open" class="w-4 h-4"></i> Archivos (${mediaPdfs.length})
-              </button>
-            </div>
+          <div class="hero rounded-3xl p-5 text-white flex items-center gap-4">
+            <p class="text-6xl font-extrabold leading-none">${now.getDate()}</p>
+            <div><p class="text-lg font-bold">${DAYS_FULL[now.getDay()]} de ${MONTHS_ES[now.getMonth()]}</p>
+            <p class="text-sm">${tasks.length} tarea(s) y ${dates.length} fecha(s) hoy</p></div>
           </div>
-
-          <div class="grid grid-cols-3 gap-2.5">
-            <div class="bg-white rounded-2xl border border-[#E2E8F0] p-3 text-center">
-              <p class="text-xl font-extrabold text-[#1A1F36]">${totalTasks - doneTasks}</p>
-              <p class="text-[11px] text-[#5A6275] mt-0.5">Pendientes</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-[#E2E8F0] p-3 text-center">
-              <p class="text-xl font-extrabold text-[#0061f0]">${pendingCards}</p>
-              <p class="text-[11px] text-[#5A6275] mt-0.5">Tarjetas</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-[#E2E8F0] p-3 text-center">
-              <p class="text-xl font-extrabold text-emerald-600">${state.focusedMinutes}</p>
-              <p class="text-[11px] text-[#5A6275] mt-0.5">Min hoy</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4">
-            <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-2">
-              <span>Progreso diario de tareas</span>
-              <span class="text-[#0061f0]">${pct}%</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-[#F4F6F9] overflow-hidden">
-              <div class="h-full bg-[#0061f0] rounded-full transition-all duration-300" style="width:${pct}%"></div>
-            </div>
-            <p class="text-xs text-[#5A6275] mt-2">${doneTasks} de ${totalTasks} tareas completadas.</p>
-          </div>
-        `;
+          <div class="${box}"><h2 class="text-base font-bold mb-1">Tareas de hoy</h2>
+            ${tasks.map(t => `<label class="${row}"><input type="checkbox" class="w-5 h-5" data-home-task="${esc(t.id)}"> ${esc(t.title)}</label>`).join('') || '<p class="text-xs text-[#5A6275]">No tenés tareas para hoy.</p>'}
+            <button type="button" data-action="go-tab" data-tab="tareas" class="text-xs font-semibold text-[#0061f0] mt-2">Agregar o ver tareas</button></div>
+          <div class="${box}"><h2 class="text-base font-bold mb-1">Fechas importantes de hoy</h2>
+            ${dates.map(e => `<p class="${row}"><b>${esc(e.time || '')}</b> ${esc(e.title)}</p>`).join('') || '<p class="text-xs text-[#5A6275]">No hay fechas para hoy.</p>'}</div>
+          <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">${NAV_ITEMS.filter(n => n.id !== 'inicio').map((n, i) => `<button type="button" data-action="go-tab" data-tab="${n.id}" style="background:${colors[i % colors.length]}" class="rounded-2xl p-3 text-white flex flex-col items-center gap-2 text-xs font-bold"><i data-lucide="${n.icon}" class="w-7 h-7"></i>${n.label}</button>`).join('')}</div>`;
       }
+
+      function renderExtras() {
+        const b = 'w-full rounded-xl border border-[#E2E8F0] py-3 text-sm font-semibold';
+        return `<div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-2 mb-3">
+          <button type="button" id="x-sync" class="${b}">☁ Sincronizar equipos${user ? ' (conectada)' : ''}</button>
+          <button type="button" id="x-notif" class="${b}">Activar notificaciones</button>
+          <button type="button" id="x-ics" class="${b}">Pasar fechas al calendario del celular</button>
+          <div class="grid grid-cols-4 gap-2">${[['azul','Azul','#0061f0'],['violeta','Violeta','#7c3aed'],['agua','Verde agua','#0f8f86'],['pastel','Azul pastel','#5a86c5']].map(([id, n, c]) => `<button type="button" data-tema="${id}" aria-pressed="${(state.tema || 'azul') === id}" style="background:${c}" class="rounded-xl py-3 text-[11px] font-bold text-white">${(state.tema || 'azul') === id ? '✓ ' : ''}${n}</button>`).join('')}</div>
+          <button type="button" id="x-sound" class="${b}">Sonidos: ${state.soundMuted ? 'apagados' : 'encendidos'}</button></div>`;
+      }
+
+      let audio = null;
+      function sfx(freq, dur, vol) {
+        try {
+          audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+          audio.resume();
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+          o.frequency.value = freq; g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+        } catch (_) {}
+      }
+
+      async function notify(title, body) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        const reg = await navigator.serviceWorker.ready;
+        reg.showNotification(title, { body, icon: 'icono-192.png', vibrate: [200, 100, 200], tag: title + body });
+      }
+
+      function checkAlerts() {
+        const now = new Date(), today = isoDayOffset(0);
+        const due = (date, time, before) => { const d = parseLocalIso(date); const [h, m] = String(time || '09:00').split(':'); d.setHours(+h, +m, 0, 0); const diff = d - now - before * 60000; return diff <= 0 && diff > -10 * 60000; };
+        const once = (key, title, body) => { if (localStorage.getItem('aviso_' + key)) return; localStorage.setItem('aviso_' + key, '1'); notify(title, body); };
+        [...state.reminders, ...state.calendarEvents].forEach(e => { if (e.date && due(e.date, e.time, 0)) once(e.date + e.time + e.title, e.title, 'Hoy ' + (e.time || '')); });
+        state.slots.forEach(sl => { const sub = getSub(sl.subjectId); if (sl.weekday === now.getDay() && sub.alarmMin && due(today, sl.start, sub.alarmMin)) once(today + sl.id, sub.name, 'Clase a las ' + sl.start); });
+      }
+      setInterval(checkAlerts, 30000);
+
+      function exportIcs() {
+        const list = [...state.calendarEvents, ...state.reminders].filter(e => e.date);
+        if (!list.length) return showToast('Todavía no hay fechas cargadas');
+        const clean = t => String(t).replace(/[\\;,\n]/g, ' ');
+        const body = list.map((e, i) => ['BEGIN:VEVENT', 'UID:' + (e.id || i) + '@estudio', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART:' + e.date.replace(/-/g, '') + 'T' + (e.time || '09:00').replace(':', '') + '00', 'SUMMARY:' + clean(e.title), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + clean(e.title), 'TRIGGER:-PT60M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:estudio', ...body, 'END:VCALENDAR'].join('\r\n')], { type: 'text/calendar' }));
+        a.download = 'fechas-estudio.ics'; a.click();
+      }
+
+      document.addEventListener('click', e => {
+        const b = e.target.closest('button, [data-action], input[type=checkbox]');
+        if (!b) return;
+        if (!state.soundMuted) sfx(392, 0.12, 0.025);
+        if (b.id === 'main-menu') openModal(`<h3 class="text-base font-bold mb-3">¿Qué querés hacer?</h3><div class="grid grid-cols-3 gap-2">${NAV_ITEMS.filter(n => n.id !== 'inicio').map(n => `<button type="button" data-action="go-tab" data-tab="${n.id}" class="p-3 rounded-2xl bg-[#F4F6F9] flex flex-col items-center gap-2 text-xs font-semibold"><i data-lucide="${n.icon}" class="w-7 h-7"></i>${n.label}</button>`).join('')}</div>`);
+        else if (b.id === 'x-sync') openSyncModal();
+        else if (b.id === 'x-ics') exportIcs();
+        else if (b.dataset.tema) { state.tema = b.dataset.tema; saveState(); render(); }
+        else if (b.id === 'x-sound') { state.soundMuted = !state.soundMuted; saveState(); render(); }
+        else if (b.id === 'x-notif') {
+          if (!('Notification' in window)) return showToast('Este equipo no permite notificaciones web');
+          Notification.requestPermission().then(r => r === 'granted' ? notify('Estudio+', 'Notificaciones activadas') : showToast('Permiso no concedido'));
+        }
+      });
+      document.addEventListener('change', e => {
+        const t = state.tasks.find(x => x.id === e.target.dataset.homeTask);
+        if (t) { t.done = true; saveState(); render(); }
+      });
+
+      // ===== Calendario Académico Medicina 2027 (fechas en formato DDMM) =====
+      function barcelo2027(year, cuat) {
+        const A = '0305-0805 1705-2205 1511-2011* 0908-1408 2308-2808 1511-2011* 0811-1311 2211-2711 2911-0312';
+        const B = '1005-1505 2405-2905 2311-2711* 1608-2108 3008-0409 2311-2711* 1511-2011 2911-0312 0612-1012';
+        const C1 = '1904-2404 2106-2706 2106-2706 3105-0506 2106-2706 2106-2706', C2 = '1309-1809 2911-0412 2911-0412 2510-3010 2911-0412 2911-0412';
+        const std = 'ERA1 R1.1 R2.1 ERA2 R1.2 R2.2 ERA3 R1.3 R2.3 ERA4 R1.4 R2.4';
+        const Y = {
+          '1': [['Bases Biológicas', '', '2501 1502'], ['Introducción a la Medicina', '', '2901 1902']],
+          '2': [['Anatomía', A.replace('2911-0312', '2911-0412') + ' 1511-2011 2911-0412 0612-1112', '2601 1602 1005 0507 3008 1412'], ['Histología', B, '0502 1902 1405 0707 0309 1712'], ['APS II', C1 + ' | ' + C2, '1002 2502 1805 0507 1009 0712']],
+          '3': [['Bioquímica', A, '2501 1502 1005 0507 3008 0912'], ['Fisiología', B, '1002 2202 1705 0607 0609 1512'], ['Salud Mental I', C1 + ' | ' + C2, '2801 1802 1305 0807 0209 0912']],
+          '4': [['Patología', A, '0502 2402 1105 0607 3108 1412'], ['Microbiología', B, '0202 1602 1805 0707 0709 1712'], ['Farmacología', C1 + ' | ' + C2, '2801 1802 1305 0807 0209 0912'], ['Semiología', '2604-0105 1005-1505 2911-0312 0111-0611 1511-2011 2911-0312 0811-1311 1511-2011 2911-0312', '2701 1702 1205 0707 0109 1012']],
+          '5': [['Medicina Interna I', A, '2501 1502 1005 0507 3008 1312'], ['Terapéutica Clínica I', B.replace('3008-0409', '3008-0309').replace('0612-1012', '0612-1112'), '0502 1902 1405 0807 0309 1712'], ['Diagnóstico por Imágenes', '2405-2905 0706-1206 2311-2711* 3008-0409 1309-1809 2311-2711* 2211-2711 2911-0412* 0612-1112*', '0202 1602 1105 0607 3108 1412'], ['Salud Mental II', C1 + ' | ' + C2, '0402 1802 1305 0807 0209 0912'], ['Bioética', C1 + ' | ' + C2, '0502 1902 1405 0707 0309 1612'], ['Historia de la Medicina (rot. 1 y 2)', '0305-0805 1705-2205 2106-2606 0507-1007 2607-3107 2911-0412', '2701 1702 1205 0707 0109 1512'], ['Historia de la Medicina (rot. 3 y 4)', '0609-1109 2009-2009 2911-0412 0811-1311 2211-2711 2911-0412', ''], ['Nutrición Clínica', '0706-1206 1406-1906 2106-2706 | 2510-3010 0811-1311 2911-0412', '0102 2202 1705 0507 1309 1312']],
+          '6': [['Endocrinología y Reumatología', '2604-0105 1005-1505 2911-0412 0507-1007 0607-3107* 2911-0412', '0302 1702 1205 0707 0109 1512'], ['Hematología y Renal', '2009-2509 0410-0910 2911-0412 1511-2011 2211-2711 2911-0412', ''], ['Terapéutica Clínica II', '2211-2711 2911-0412 0612-0612', ''], ['Medicina Legal', C1 + ' | ' + C2, '0202 1602 1105 0607 3108 3011'], ['Toxicología', C1 + ' | ' + C2, '2801 1802 1305 0807 0209 0312'], ['Epidemiología', C1 + ' | ' + C2, '0502 2602 1405 0207 0309 0312']]
+        };
+        const iso = d => '2027-' + d.slice(2) + '-' + d.slice(0, 2);
+        const out = [], seen = new Set();
+        const add = (date, title, category) => { if (seen.has(date + title)) return; seen.add(date + title); out.push({ id: 'b27_' + out.length, title, date, time: '09:00', category, subjectId: 'gen', source: 'barcelo2027' }); };
+        const range = (r, title, cat) => { const [a, b] = r.replace('*', '').split('-'); const d = parseLocalIso(iso(a)); while (formatLocalIso(d) <= iso(b)) { if (d.getDay()) add(formatLocalIso(d), title + (r.includes('*') ? ' (verificar)' : ''), cat); d.setDate(d.getDate() + 1); } };
+        if (year === 'extra') {
+          '0904 2105 0207 0309 1510 0312'.split(' ').forEach(d => add(iso(d), 'Inglés e Informática: parcial', 'ERA'));
+          '1604 2805 0807 1009 2210 1112'.split(' ').forEach(d => add(iso(d), 'Inglés e Informática: recuperatorio', 'Recup'));
+          [['Inglés', '2701 1702'], ['Informática I', '2501 1502'], ['Informática II', '2701 1702'], ['Informática III', '2901 1902']].forEach(([n, l]) => l.split(' ').forEach(d => add(iso(d), 'Final ' + n, 'Final')));
+          return out;
+        }
+        Y[year].forEach(([name, eras, finals]) => {
+          if (cuat) {
+            const first = /^Endo/.test(name), second = /^(Hemato|Terapéutica Clínica II)/.test(name);
+            if ((cuat === '1' && second) || (cuat === '2' && first)) return;
+            if (eras.includes('|')) eras = eras.split('|')[cuat - 1];
+          }
+          const labels = std.split(' ');
+          eras.split(' ').filter(x => x && x !== '|').forEach((r, i) => {
+            const l = labels[i] || '', rec = l[0] === 'R';
+            range(r, name + ': ' + (rec ? 'recuperatorio ' + l[1] + ' de ERA ' + l[3] : (l.replace('ERA', 'ERA ') || 'ERA')), rec ? 'Recup' : 'ERA');
+          });
+          finals.split(' ').filter(Boolean).forEach(d => add(iso(d), 'Final ' + name, 'Final'));
+        });
+        return out;
+      }
+
+      document.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const cls = 'w-full rounded-xl border border-[#E2E8F0] py-3 text-sm font-semibold';
+        if (b.id === 'x-cal') openModal(`<h3 class="text-base font-bold mb-2">Calendario 2027: elegí tu año</h3><p class="text-xs mb-3">Reemplaza las fechas importadas antes desde PDF. Podés sumar más de un año.</p><div class="space-y-2">${['1','2','3','4','5','6','extra'].map(y => `<button type="button" class="${cls}" data-year="${y}">${y === 'extra' ? 'Inglés e Informática' : y + '° año'}</button>`).join('')}</div>`);
+        else if (b.dataset.year === '6' && !b.dataset.cuat) openModal(`<h3 class="text-base font-bold mb-2">6° año</h3><p class="text-xs mb-2">Materias: elegí el cuatrimestre.</p><div class="space-y-2">${[['1','Primer cuatrimestre'],['2','Segundo cuatrimestre'],['0','Los dos']].map(([c, t]) => `<button type="button" class="${cls}" data-year="6" data-cuat="${c}">${t}</button>`).join('')}</div>
+          <h4 class="text-sm font-bold mt-4 mb-2">Agregar una especialidad que curso</h4><div class="space-y-2 text-xs"><input id="esp-n" placeholder="Nombre (ej. Pediatría)" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"><select id="esp-c" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"><option value="1">Primer cuatrimestre</option><option value="2">Segundo cuatrimestre</option></select><label class="block">Último día de la especialidad<input id="esp-f" type="date" class="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"></label><button type="button" id="esp-add" class="${cls}">Agregar especialidad</button></div>`);
+        else if (b.id === 'esp-add') {
+          const n = document.getElementById('esp-n').value.trim(), f = document.getElementById('esp-f').value, c = document.getElementById('esp-c').value;
+          if (!n || !f) return showToast('Completá el nombre y la fecha');
+          const d = parseLocalIso(f); d.setDate(d.getDate() + 5 - d.getDay());
+          state.calendarEvents.push({ id: uid('esp'), title: `Evaluación de ${n} (${c}° cuatrimestre)`, date: formatLocalIso(d), time: '09:00', category: 'ERA', subjectId: 'gen', source: 'especialidad' });
+          state.calYear = d.getFullYear(); state.calMonth = d.getMonth(); state.activeTab = 'calendario'; closeModal(); saveState(); render(); showToast('Especialidad agregada');
+        }
+        else if (b.dataset.year) {
+          const y = b.dataset.year, news = barcelo2027(y, Number(b.dataset.cuat) || 0).map(x => ({ ...x, id: x.id + '_' + y }));
+          state.calendarEvents = state.calendarEvents.filter(x => !/pdf/i.test(x.source || '') && !String(x.id).endsWith('_' + y)).concat(news);
+          state.calYear = 2027; state.calMonth = 0; state.activeTab = 'calendario';
+          closeModal(); saveState(); render(); showToast('Fechas 2027 cargadas');
+        }
+      });
 
       // ================= CALENDARIO + IMPORTADOR EDITABLE PDF =================
       function catBadgeClass(cat) {
@@ -2789,7 +2817,7 @@ ${context}`
         renderChrome();
         const c = document.getElementById('view-container');
         if (state.activeTab === 'inicio') c.innerHTML = renderInicio();
-        else if (state.activeTab === 'calendario') c.innerHTML = renderCalendario();
+        else if (state.activeTab === 'calendario') c.innerHTML = '<button type="button" id="x-cal" class="btn-primary w-full rounded-xl py-3 text-sm font-bold mb-3">Cargar calendario Barceló 2027</button>' + renderCalendario();
         else if (state.activeTab === 'horarios') c.innerHTML = renderHorarios();
         else if (state.activeTab === 'plan') c.innerHTML = renderPlan();
         else if (state.activeTab === 'recordatorios') c.innerHTML = renderRecordatorios();
@@ -2802,7 +2830,7 @@ ${context}`
         else if (state.activeTab === 'archivos') c.innerHTML = renderArchivos();
         else if (state.activeTab === 'portal') c.innerHTML = renderPortal();
         else if (state.activeTab === 'ia') c.innerHTML = renderIA();
-        else if (state.activeTab === 'ajustes') c.innerHTML = renderAjustes();
+        else if (state.activeTab === 'ajustes') c.innerHTML = renderExtras() + renderAjustes();
 
         bindDynamicListeners();
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
@@ -3073,6 +3101,7 @@ ${context}`
           if (state.pomo.secondsLeft > 0) {
             state.pomo.secondsLeft = Math.max(0, Math.round((endAt - Date.now()) / 1000));
             const tEl = document.getElementById('pomo-time'); const rEl = document.getElementById('pomo-ring');
+            if (!state.soundMuted) sfx(state.pomo.secondsLeft % 2 ? 1100 : 800, 0.04, 0.12);
             if (tEl) tEl.textContent = fmtSec(state.pomo.secondsLeft);
             if (rEl) { const r = 92; const c = 2 * Math.PI * r; rEl.setAttribute('stroke-dashoffset', (c * (1 - state.pomo.secondsLeft / pomoTotal())).toFixed(2)); }
           } else {
@@ -3476,7 +3505,7 @@ ${context}`
           const data = payload(), key = metaKey();
           lastSynced = data;
           root().collection('profiles').doc(state.userId).set({ data })
-            .then(() => localStorage.setItem(key, hash(data))).catch(fail);
+            .then(() => localStorage.setItem(key, 'v2:' + hash(data))).catch(fail);
         }, 1200);
       }
 
@@ -3542,15 +3571,15 @@ ${context}`
           if (snap.metadata.hasPendingWrites || (!ready && snap.metadata.fromCache)) return;
           const remote = snap.exists ? snap.data().data : null;
           const base = localStorage.getItem(metaKey());
-          const pending = base && base !== hash(payload());
+          const pending = base && base.startsWith('v2:') && base !== 'v2:' + hash(payload());
           ready = true;
           if (!remote || pending) { cloudPush(); return; }
-          if (remote === payload()) { lastSynced = remote; localStorage.setItem(metaKey(), hash(remote)); return; }
+          if (remote === payload()) { lastSynced = remote; localStorage.setItem(metaKey(), 'v2:' + hash(remote)); return; }
           if (!lastSynced) localStorage.setItem(STORAGE_PREFIX + 'respaldo_' + profile, JSON.stringify(state));
           lastSynced = remote;
           Object.assign(state, JSON.parse(remote));
-          lastSynced = payload(); localStorage.setItem(metaKey(), hash(lastSynced));
-          saveState(); refresh();
+          lastSynced = payload(); localStorage.setItem(metaKey(), 'v2:' + hash(lastSynced));
+          cleanExamples(); saveState(); refresh();
         }, fail));
         let first = true;
         unsubs.push(root().collection('media').onSnapshot({ includeMetadataChanges: true }, async snap => {
@@ -3586,16 +3615,11 @@ ${context}`
       }
 
       function initCloud() {
-        const btn = document.createElement('button');
-        btn.type = 'button'; btn.textContent = '☁ Sincronizar';
-        btn.style.cssText = 'position:fixed;right:12px;bottom:84px;z-index:40;background:#0061f0;color:#fff;border-radius:99px;padding:8px 14px;font-size:12px;font-weight:600';
-        btn.onclick = openSyncModal;
-        document.body.appendChild(btn);
         if (!window.FIREBASE_CONFIG || !window.firebase) return;
         firebase.initializeApp(window.FIREBASE_CONFIG);
         db = firebase.firestore();
         db.enablePersistence().catch(() => {});
-        firebase.auth().onAuthStateChanged(u => { user = u; btn.textContent = u ? '☁ Conectada' : '☁ Sincronizar'; listen(); });
+        firebase.auth().onAuthStateChanged(u => { user = u; listen(); });
       }
 
       // Inicializar IndexedDB y luego renderizar
