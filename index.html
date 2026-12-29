@@ -362,6 +362,8 @@
       ];
 
       const NAV_ITEMS = [
+        { id: 'examenes', label: 'Práctica', icon: 'graduation-cap' },
+        { id: 'cuenta', label: 'ERAs y finales', icon: 'hourglass' },
         { id: 'inicio', label: 'Inicio', icon: 'home', subtitle: 'Resumen académico de hoy' },
         { id: 'calendario', label: 'Calendario', icon: 'calendar', subtitle: 'Fechas e importación editable desde PDF' },
         { id: 'horarios', label: 'Horarios', icon: 'calendar-days', subtitle: 'Clases de hoy y grilla semanal' },
@@ -1079,6 +1081,9 @@ ${snippet}`
             <div><p class="text-lg font-bold">${DAYS_FULL[now.getDay()]} de ${MONTHS_ES[now.getMonth()]}</p>
             <p class="text-sm">${tasks.length} tarea(s) y ${dates.length} fecha(s) hoy</p></div>
           </div>
+          <div class="${box}"><h2 class="text-base font-bold mb-1">Próximas ERAs y finales</h2>
+            ${upcomingExams().slice(0, 5).map(([title, date]) => { const n = Math.round((parseLocalIso(date) - parseLocalIso(today)) / 864e5); return `<p class="${row}">${dot(title)}<span class="flex-1">${esc(title)}</span><b class="text-xs">${n ? n + ' días' : 'HOY'}</b></p>`; }).join('') || '<p class="text-xs text-[#5A6275]">Cargá tu calendario para verlas.</p>'}
+            <button type="button" data-action="go-tab" data-tab="cuenta" class="text-xs font-semibold text-[#0061f0] mt-2">Ver todas y marcar temas</button></div>
           <div class="${box}"><h2 class="text-base font-bold mb-1">Tareas de hoy</h2>
             ${tasks.map(t => `<label class="${row}"><input type="checkbox" class="w-5 h-5" data-home-task="${esc(t.id)}"> ${esc(t.title)}</label>`).join('') || '<p class="text-xs text-[#5A6275]">No tenés tareas para hoy.</p>'}
             <button type="button" data-action="go-tab" data-tab="tareas" class="text-xs font-semibold text-[#0061f0] mt-2">Agregar o ver tareas</button></div>
@@ -1150,6 +1155,171 @@ ${snippet}`
       document.addEventListener('change', e => {
         const t = state.tasks.find(x => x.id === e.target.dataset.homeTask);
         if (t) { t.done = true; saveState(); render(); }
+      });
+
+      // ===== PRÁCTICA DE EXÁMENES =====
+      let exView = 'casos', caseRun = null, revealed = false, quizRun = null, plateId = '', plateEdit = true, plateSize = 14;
+      const shown = new Set();
+      const exBox = 'bg-white rounded-2xl border border-[#E2E8F0] p-4 space-y-2';
+      const exInput = 'w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs';
+      const exBtn = (ex, label, extra = '', on = false) => `<button type="button" data-ex="${ex}" ${extra} class="rounded-xl px-3 py-2 text-xs font-bold ${on ? 'btn-primary' : 'border border-[#E2E8F0]'}">${label}</button>`;
+
+      function upcomingExams() {
+        const today = isoDayOffset(0), map = new Map();
+        state.calendarEvents.filter(e => e.date >= today && /\bera\b|final|recup|examen|parcial|evaluaci/i.test(e.category + ' ' + e.title)).sort((a, b) => a.date.localeCompare(b.date))
+          .forEach(e => { if (!map.has(e.title)) map.set(e.title, e.date); });
+        return [...map];
+      }
+
+      function renderExamenes() {
+        const tabs = [['casos', 'Casos clínicos'], ['simulacro', 'Simulacros'], ['errores', 'Errores'], ['laminas', 'Láminas']];
+        const views = { casos: exCases, simulacro: () => exQuiz(false), errores: () => exQuiz(true), laminas: exPlates };
+        return `<div class="space-y-3"><div class="grid grid-cols-2 gap-2">${tabs.map(([id, n]) => exBtn('view', n, `data-v="${id}"`, exView === id)).join('')}</div>
+          ${views[exView]()}
+          </div>`;
+      }
+
+      function exCountdown() {
+        const exams = upcomingExams(), topics = state.exTopics || [];
+        if (!exams.length) return `<div class="${exBox}"><p class="text-xs">Cargá tu calendario en la pestaña Calendario y acá aparecen las cuentas regresivas.</p></div>`;
+        const color = ['#dc2626', '#d97706', '#16a34a'], level = ['No visto', 'Flojo', 'Dominado'];
+        return exams.slice(0, 30).map(([title, date]) => {
+          const days = Math.round((parseLocalIso(date) - parseLocalIso(isoDayOffset(0))) / 864e5);
+          const mine = topics.filter(t => t.exam === title);
+          return `<details class="${exBox}" ${mine.length ? 'open' : ''}><summary class="text-sm font-bold">${dot(title)} ${days === 0 ? 'HOY' : 'Faltan ' + days + ' días'} · ${esc(title)}</summary>
+            <p class="text-[11px] text-[#5A6275]">${mine.filter(t => t.level === 2).length} de ${mine.length} temas dominados. Tocá el color para cambiarlo.</p>
+            ${[...mine].sort((a, b) => a.level - b.level).map(t => `<div class="flex items-center gap-2 text-xs"><button type="button" data-ex="level" data-id="${t.id}" style="background:${color[t.level]}" class="rounded-lg px-2 py-1 text-white font-bold w-20">${level[t.level]}</button><span class="flex-1">${esc(t.name)}</span>${exBtn('del-topic', '✕', `data-id="${t.id}"`)}</div>`).join('')}
+            <form data-form="topic" data-exam="${esc(title)}" class="flex gap-2"><input name="n" required placeholder="Agregar tema" class="${exInput}"><button class="btn-primary rounded-xl px-3 text-xs font-bold">+</button></form></details>`;
+        }).join('');
+      }
+
+      function dot(title) {
+        const mine = (state.exTopics || []).filter(t => t.exam === title);
+        const i = mine.length && mine.every(t => t.level === 2) ? 2 : mine.some(t => t.level > 0) ? 1 : 0;
+        return `<span title="${['Sin empezar', 'En proceso', 'Dominado'][i]}" aria-label="${['Sin empezar', 'En proceso', 'Dominado'][i]}" style="display:inline-block;width:12px;height:12px;border-radius:99px;flex:none;background:${['#dc2626', '#d97706', '#16a34a'][i]}"></span>`;
+      }
+
+      const STEPS = ['Motivo de consulta', 'Examen físico', 'Estudios complementarios', 'Diagnósticos diferenciales', 'Diagnóstico y conducta'];
+      function exCases() {
+        const list = state.cases || [], c = list.find(x => x.id === caseRun?.id);
+        if (c) {
+          const last = caseRun.i >= c.steps.length - 1;
+          return `<div class="${exBox}"><p class="text-sm font-bold">${esc(c.title)}</p>${c.steps.slice(0, caseRun.i + 1).map(st => `<div class="rounded-xl border border-[#E2E8F0] p-3 text-xs"><b>${st.n}</b><p style="white-space:pre-wrap">${esc(st.t)}</p></div>`).join('')}
+            ${last ? '' : `<p class="text-xs">Pensá qué harías y después avanzá.</p>${exBtn('case-next', 'Ver: ' + c.steps[caseRun.i + 1].n, '', true)}`} ${exBtn('case-quit', last ? 'Terminar' : 'Salir')}</div>`;
+        }
+        return `<div class="${exBox}">${list.map(x => `<div class="flex gap-2">${exBtn('case-open', esc(x.title), `data-id="${x.id}"`, true)}${exBtn('case-del', '✕', `data-id="${x.id}"`)}</div>`).join('') || '<p class="text-xs">Todavía no cargaste casos.</p>'}</div>
+          ${aiForm('case', 'Generar caso')}
+          <form data-form="case" class="${exBox}"><p class="text-sm font-bold">Nuevo caso</p><p class="text-[11px]">Usá casos ficticios, sin datos de pacientes reales.</p><input name="title" required placeholder="Título del caso" class="${exInput}">${STEPS.map((n, i) => `<textarea name="s${i}" rows="2" placeholder="${n}" ${i ? '' : 'required'} class="${exInput}"></textarea>`).join('')}<button class="btn-primary rounded-xl px-3 py-2 text-xs font-bold">Guardar caso</button></form>`;
+      }
+
+      // Repaso espaciado sobre las tarjetas
+      function renderSpaced() {
+        const today = isoDayOffset(0), due = state.flashcards.filter(c => !c.next || c.next <= today), c = due[0];
+        return `<div class="${exBox} mb-3"><p class="text-sm font-bold">Repaso espaciado: ${due.length} tarjeta(s) para hoy</p>${c ? `<p class="text-sm">${esc(c.front)}</p>${revealed ? `<p class="text-sm font-bold">${esc(c.back)}</p><div class="flex gap-2">${[['0', 'Me costó'], ['1', 'Bien'], ['2', 'Fácil']].map(([v, n]) => exBtn('grade', n, `data-g="${v}" data-id="${c.id}"`)).join('')}</div>` : exBtn('reveal', 'Ver respuesta', '', true)}` : '<p class="text-xs">No tenés tarjetas pendientes.</p>'}</div>`;
+      }
+
+      const aiForm = (kind, label, extra = '') => `<form data-ai="${kind}" class="${exBox}"><p class="text-sm font-bold">${label} con IA</p><input name="tema" required placeholder="Tema (ej. insuficiencia cardíaca)" class="${exInput}">${extra}<button class="btn-primary rounded-xl px-3 py-2 text-xs font-bold">Generar</button><p class="text-[11px] text-[#5A6275]">La IA puede equivocarse: verificá con tu bibliografía. Usa tu clave cargada en Ajustes.</p></form>`;
+
+      async function generate(kind, tema, n) {
+        const format = kind === 'case'
+          ? `{"title":"...","steps":["motivo de consulta","examen físico","estudios complementarios","diagnósticos diferenciales","diagnóstico y conducta, con justificación"]}. El título y los primeros pasos no deben revelar el diagnóstico.`
+          : `[{"q":"pregunta","opts":["a","b","c","d"],"ok":0}] con ${n} preguntas. "ok" es el índice de la única opción correcta.`;
+        const text = await callAI([
+          { role: 'system', content: 'Sos docente de medicina. Creás material de estudio con casos ficticios, en español rioplatense. Respondé ÚNICAMENTE con JSON válido, sin texto extra.' },
+          { role: 'user', content: `Tema: ${tema}. Formato: ${format}` }
+        ], { temperature: 0.7 });
+        const data = JSON.parse(String(text).slice(String(text).search(/[[{]/), Math.max(String(text).lastIndexOf('}'), String(text).lastIndexOf(']')) + 1));
+        if (kind === 'case') {
+          if (!data.title || !Array.isArray(data.steps) || !data.steps.length) throw new Error('respuesta incompleta');
+          (state.cases = state.cases || []).push({ id: uid('cs'), title: data.title + ' (IA)', steps: data.steps.slice(0, 5).map((t, i) => ({ n: STEPS[i], t: String(t) })) });
+          return 'Caso generado';
+        }
+        const good = (Array.isArray(data) ? data : []).filter(x => x.q && Array.isArray(x.opts) && x.opts.length > 1 && Number.isInteger(x.ok) && x.opts[x.ok] !== undefined);
+        if (!good.length) throw new Error('respuesta incompleta');
+        good.forEach(x => (state.quiz = state.quiz || []).push({ id: uid('q'), q: String(x.q) + ' (IA)', opts: x.opts.map(String), ok: x.ok, miss: false }));
+        return good.length + ' pregunta(s) generadas';
+      }
+
+      document.addEventListener('submit', async e => {
+        const f = e.target.closest('[data-ai]');
+        if (!f) return;
+        e.preventDefault();
+        const b = f.querySelector('button');
+        b.disabled = true; b.textContent = 'Generando…';
+        try {
+          const msg = await generate(f.dataset.ai, f.elements.tema.value.trim(), f.elements.n ? f.elements.n.value : 5);
+          saveState(); render(); showToast(msg);
+        } catch (err) {
+          b.disabled = false; b.textContent = 'Generar';
+          showToast('No se pudo generar: ' + err.message);
+        }
+      });
+
+      function exQuiz(errors) {
+        const all = state.quiz || [], pool = errors ? all.filter(q => q.miss) : all;
+        if (quizRun) {
+          const q = quizRun.list[quizRun.i];
+          if (!q) return `<div class="${exBox}"><p class="text-lg font-bold">${quizRun.ok} de ${quizRun.list.length} correctas</p><p class="text-xs">Tiempo: ${Math.round((quizRun.end - quizRun.start) / 1000)} s. Las falladas quedaron en Errores.</p>${exBtn('quit', 'Terminar', '', true)}</div>`;
+          return `<div class="${exBox}"><p class="text-[11px]">Pregunta ${quizRun.i + 1} de ${quizRun.list.length}</p><p class="text-sm font-bold">${esc(q.q)}</p>
+            ${q.opts.map((o, i) => { const c = quizRun.pick === null ? '' : i === q.ok ? 'background:#16a34a;color:#fff' : i === quizRun.pick ? 'background:#dc2626;color:#fff' : ''; return `<button type="button" data-ex="pick" data-i="${i}" style="${c}" class="block w-full text-left rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs">${esc(o)}</button>`; }).join('')}
+            ${quizRun.pick === null ? '' : exBtn('next', 'Siguiente', '', true)} ${exBtn('quit', 'Salir')}</div>`;
+        }
+        return `<div class="${exBox}"><p class="text-sm font-bold">${pool.length} pregunta(s) ${errors ? 'falladas para repasar' : 'en tu banco'}</p>${pool.length ? exBtn('start', 'Empezar', `data-err="${errors ? 1 : ''}"`, true) : ''}</div>
+          ${errors ? '' : aiForm('quiz', 'Generar simulacro', `<select name="n" class="${exInput}"><option value="5">5 preguntas</option><option value="10">10 preguntas</option><option value="20">20 preguntas</option></select>`)}
+          ${errors ? '' : `<form data-form="quiz" class="${exBox}"><p class="text-xs">Escribí o pegá preguntas: la primera línea es la pregunta, después las opciones, y un <b>*</b> delante de la correcta. Dejá una línea vacía entre preguntas.</p><textarea name="t" required rows="6" placeholder="¿Cuántas cavidades tiene el corazón?&#10;Dos&#10;*Cuatro&#10;Tres" class="${exInput}"></textarea><button class="btn-primary rounded-xl px-3 py-2 text-xs font-bold">Guardar preguntas</button></form>`}`;
+      }
+
+      function exPlates() {
+        const list = state.plates || {}, img = mediaImages.find(m => m.id === plateId);
+        if (!img) return `<div class="${exBox}"><p class="text-xs">${mediaImages.length ? 'Elegí una lámina de tu Galería.' : 'Primero subí una imagen en la pestaña Galería.'}</p><div class="grid grid-cols-3 gap-2">${mediaImages.map(m => `<img src="${m.dataUrl}" data-ex="plate" data-id="${m.id}" alt="Lámina" class="rounded-xl h-24 w-full object-cover cursor-pointer">`).join('')}</div></div>`;
+        return `<div class="${exBox}"><div class="flex flex-wrap gap-2">${exBtn('mode', 'Tapar nombres', 'data-m="1"', plateEdit)}${exBtn('mode', 'Estudiar', 'data-m=""', !plateEdit)}${plateEdit ? exBtn('size', 'Tamaño: ' + (plateSize < 14 ? 'chico' : plateSize > 14 ? 'grande' : 'medio')) : exBtn('hide', 'Tapar todo')}${exBtn('plate', 'Otra lámina', 'data-id=""')}</div>
+          <p class="text-[11px]">${plateEdit ? 'Tocá sobre cada nombre para taparlo. Tocá un parche para borrarlo.' : 'Pensá la respuesta y tocá el parche para verla.'}</p>
+          <div style="position:relative"><img src="${img.dataUrl}" data-ex="add-patch" alt="Lámina" style="width:100%;display:block">${(list[img.id] || []).map((p, i) => `<button type="button" data-ex="patch" data-i="${i}" aria-label="Parche ${i + 1}" style="position:absolute;left:${p.x}%;top:${p.y}%;width:${p.w}%;aspect-ratio:3/1;transform:translate(-50%,-50%);border-radius:6px;border:2px solid var(--acc);background:${!plateEdit && shown.has(i) ? 'transparent' : 'var(--acc)'};color:#fff;font-size:10px">${!plateEdit && shown.has(i) ? '' : i + 1}</button>`).join('')}</div></div>`;
+      }
+
+      document.addEventListener('click', e => {
+        const el = e.target.closest('[data-ex]');
+        if (!el) return;
+        const a = el.dataset.ex, d = el.dataset;
+        if (a === 'view') { exView = d.v; quizRun = null; caseRun = null; }
+        else if (a === 'case-open') caseRun = { id: d.id, i: 0 };
+        else if (a === 'case-next') caseRun.i++;
+        else if (a === 'case-quit') caseRun = null;
+        else if (a === 'case-del') state.cases = state.cases.filter(x => x.id !== d.id);
+        else if (a === 'reveal') revealed = true;
+        else if (a === 'grade') { const c = state.flashcards.find(x => x.id === d.id), days = [1, 3, 7, 15, 30]; c.box = +d.g === 0 ? 0 : Math.min(4, (c.box || 0) + +d.g); c.next = isoDayOffset(days[c.box]); revealed = false; }
+        else if (a === 'level') { const t = state.exTopics.find(x => x.id === d.id); t.level = (t.level + 1) % 3; }
+        else if (a === 'del-topic') state.exTopics = state.exTopics.filter(x => x.id !== d.id);
+        else if (a === 'start') quizRun = { list: state.quiz.filter(q => !d.err || q.miss).sort(() => Math.random() - 0.5).slice(0, 20), i: 0, ok: 0, pick: null, start: Date.now() };
+        else if (a === 'pick') { if (quizRun.pick !== null) return; const q = quizRun.list[quizRun.i]; quizRun.pick = +d.i; const good = quizRun.pick === q.ok; quizRun.ok += good ? 1 : 0; const s = state.quiz.find(x => x.id === q.id); if (s) s.miss = !good; }
+        else if (a === 'next') { quizRun.i++; quizRun.pick = null; quizRun.end = Date.now(); }
+        else if (a === 'quit') quizRun = null;
+        else if (a === 'plate') { plateId = d.id; shown.clear(); plateEdit = !(state.plates || {})[d.id]?.length; }
+        else if (a === 'mode') { plateEdit = !!d.m; shown.clear(); }
+        else if (a === 'size') plateSize = plateSize === 14 ? 22 : plateSize === 22 ? 9 : 14;
+        else if (a === 'hide') shown.clear();
+        else if (a === 'patch') { const i = +d.i; if (plateEdit) state.plates[plateId].splice(i, 1); else shown.has(i) ? shown.delete(i) : shown.add(i); }
+        else if (a === 'add-patch') { if (!plateEdit) return; const r = el.getBoundingClientRect(); state.plates = state.plates || {}; (state.plates[plateId] = state.plates[plateId] || []).push({ x: +((e.clientX - r.left) / r.width * 100).toFixed(1), y: +((e.clientY - r.top) / r.height * 100).toFixed(1), w: plateSize }); }
+        saveState(); render();
+      });
+      document.addEventListener('submit', e => {
+        const f = e.target.closest('[data-form]');
+        if (!f) return;
+        e.preventDefault();
+        if (f.dataset.form === 'case') (state.cases = state.cases || []).push({ id: uid('cs'), title: f.elements.title.value.trim(), steps: STEPS.map((n, i) => ({ n, t: f.elements['s' + i].value.trim() })).filter(x => x.t) });
+        else if (f.dataset.form === 'topic') (state.exTopics = state.exTopics || []).push({ id: uid('xt'), exam: f.dataset.exam, name: f.elements.n.value.trim(), level: 0 });
+        else {
+          let added = 0;
+          f.elements.t.value.split(/\n\s*\n/).forEach(block => {
+            const [q, ...raw] = block.split('\n').map(x => x.trim()).filter(Boolean);
+            const ok = raw.findIndex(x => x.startsWith('*'));
+            if (raw.length < 2 || ok < 0) return;
+            (state.quiz = state.quiz || []).push({ id: uid('q'), q, opts: raw.map(x => x.replace(/^\*/, '')), ok, miss: false }); added++;
+          });
+          if (!added) return showToast('Revisá el formato: faltan opciones o el * en la correcta');
+          showToast(added + ' pregunta(s) guardadas');
+        }
+        saveState(); render();
       });
 
       // ===== Calendario Académico Medicina 2027 (fechas en formato DDMM) =====
@@ -1569,7 +1739,7 @@ ${snippet}`
         const hoursPerDay = Math.max(0.5, Number(cfg.hoursPerDay) || 3);
         const startHour = Math.max(6, Math.min(20, Number(cfg.startHour) || 9));
         const blockLen = Math.max(0.5, Math.min(3, Number(cfg.blockHours) || 1.5));
-        const breakHrs = Math.max(0, Math.min(60, Number(cfg.breakMin) || 15)) / 60;
+        const breakHrs = Math.max(0, Math.min(60, Number(cfg.breakMin ?? 15) || 0)) / 60;
         const prioRank = { Alta: 0, Media: 1, Baja: 2 };
         const queue = [...state.planTopics]
           .sort((a, b) => (prioRank[a.priority || 'Media'] ?? 1) - (prioRank[b.priority || 'Media'] ?? 1))
@@ -1692,7 +1862,7 @@ ${snippet}`
                 </label>
                 <label class="text-[#5A6275] font-medium block">Pausa entre bloques
                   <select id="plan-break-min" class="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] px-2.5 py-2.5 text-xs text-[#1A1F36]">
-                    ${[0, 10, 15, 20, 30].map(v => `<option value="${v}" ${(Number(cfg.breakMin) ?? 15) === v ? 'selected' : ''}>${v === 0 ? 'Sin pausa' : v + ' min'}</option>`).join('')}
+                    ${[0, 10, 15, 20, 30].map(v => `<option value="${v}" ${Number(cfg.breakMin ?? 15) === v ? 'selected' : ''}>${v === 0 ? 'Sin pausa' : v + ' min'}</option>`).join('')}
                   </select>
                 </label>
               </div>
@@ -2989,16 +3159,23 @@ ${context}`
       let activePdfTextCache = '';
 
       function render() {
+        // Fotos y PDF cuya carpeta ya no existe: se muestran en "Recuperados"
+        [[mediaImages, 'galleryFolders'], [mediaPdfs, 'fileFolders']].forEach(([media, key]) => media.forEach(m => {
+          const id = m.folderId || '';
+          if (!state[key].some(f => f.id === id)) state[key].push({ id, name: 'Recuperados', color: '#0061f0', rec: true });
+        }));
         renderChrome();
         const c = document.getElementById('view-container');
         if (state.activeTab === 'inicio') c.innerHTML = renderInicio();
+        else if (state.activeTab === 'examenes') c.innerHTML = renderExamenes();
+        else if (state.activeTab === 'cuenta') c.innerHTML = `<div class="space-y-3">${exCountdown()}</div>`;
         else if (state.activeTab === 'calendario') c.innerHTML = '<button type="button" id="x-cal" class="btn-primary w-full rounded-xl py-3 text-sm font-bold mb-3">Cargar calendario Barceló 2027</button>' + renderCalendario();
         else if (state.activeTab === 'horarios') c.innerHTML = renderHorarios();
         else if (state.activeTab === 'plan') c.innerHTML = renderPlan();
         else if (state.activeTab === 'recordatorios') c.innerHTML = renderRecordatorios();
         else if (state.activeTab === 'tareas') c.innerHTML = renderTareas();
         else if (state.activeTab === 'enfoque') c.innerHTML = renderEnfoque();
-        else if (state.activeTab === 'repaso') c.innerHTML = renderRepaso();
+        else if (state.activeTab === 'repaso') c.innerHTML = renderSpaced() + renderRepaso();
         else if (state.activeTab === 'temas') c.innerHTML = renderTemas();
         else if (state.activeTab === 'notas') c.innerHTML = renderNotas();
         else if (state.activeTab === 'galeria') c.innerHTML = renderGaleria();
@@ -3592,6 +3769,8 @@ ${context}`
         else if (a === 'open-folder-modal') openFolderModal(el.dataset.kind, null);
         else if (a === 'rename-folder-modal') { const arr = el.dataset.kind === 'gallery' ? state.galleryFolders : state.fileFolders; const f = arr.find(x => x.id === el.dataset.id); if (f) openFolderModal(el.dataset.kind, f); }
         else if (a === 'delete-folder') {
+          const media = el.dataset.kind === 'gallery' ? mediaImages : mediaPdfs;
+          if (media.some(m => (m.folderId || '') === el.dataset.id)) { showToast('La carpeta tiene archivos: borralos o movelos antes de eliminarla.'); return; }
           if (el.dataset.kind === 'gallery') { state.galleryFolders = state.galleryFolders.filter(f => f.id !== el.dataset.id); state.activeGalleryFolder = state.galleryFolders[0]?.id || ''; }
           else { state.fileFolders = state.fileFolders.filter(f => f.id !== el.dataset.id); if (state.fileFolderDriveLinks) delete state.fileFolderDriveLinks[el.dataset.id]; state.activeFileFolder = state.fileFolders[0]?.id || ''; }
           saveState(); render(); showToast('Carpeta eliminada');
@@ -3719,7 +3898,7 @@ ${context}`
       let db = null, user = null, unsubs = [], pushTimer = null, lastSynced = '', ready = false;
       const LOCAL_ONLY = ['openaiApiKey', 'geminiApiKey', 'deviceMode', 'activeTab', 'pomo', 'userId', 'calYear', 'calMonth', 'selectedCalDate'];
       const CHUNK = 700 * 1024, MAX_FILE = 15 * 1024 * 1024;
-      const payload = () => JSON.stringify(state, (k, v) => LOCAL_ONLY.includes(k) ? undefined : v);
+      const payload = () => JSON.stringify(state, (k, v) => LOCAL_ONLY.includes(k) ? undefined : Array.isArray(v) ? v.filter(x => !x || !x.rec) : v);
       const root = () => db.collection('users').doc(user.uid);
       const metaKey = () => STORAGE_PREFIX + 'sync_' + user.uid + '_' + state.userId;
       const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return String(h); };
